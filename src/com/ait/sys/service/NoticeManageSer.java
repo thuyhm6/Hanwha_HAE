@@ -56,4 +56,6 @@ public interface NoticeManageSer {
 	public int getPersonalDataConfirmListCn(HttpServletRequest request) throws Exception;
 
 	public Map getPersonalDataConfirmDetail(HttpServletRequest request) throws Exception;
+
+	public List getPersonalDataConfirmDetailList(HttpServletRequest request) throws Exception;
 }

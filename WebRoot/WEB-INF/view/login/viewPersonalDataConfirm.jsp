@@ -24,10 +24,11 @@
 }
 </style>
 <script type="text/javascript">
+var pdcLang = '${LoginUser.language}';
 function personalDataConfirmAgree(){
 	var pdcChoice = $("input[name='pdcAgreeChoice']:checked").val();
 	if(!pdcChoice){
-		alertMsg.error("Vui lòng chọn \"Có\" hoặc \"Không\" trước khi bấm Đồng ý");
+		alertMsg.error(pdcLang == 'vi' ? "Vui lòng chọn \"Có\" hoặc \"Không\" trước khi bấm Đồng ý" : "\"동의함\" 또는 \"동의하지 않음\"을 선택해 주세요");
 		return false;
 	}
 	if(pdcChoice == "no"){
@@ -54,6 +55,8 @@ function personalDataConfirmCancel(){
 </script>
 <div class="pageContent" layoutH="10">
 <div class="pdcPage">
+<c:choose>
+<c:when test="${LoginUser.language eq 'vi'}">
 	<h2>PHIẾU ĐỒNG Ý XỬ LÝ DỮ LIỆU CÁ NHÂN</h2>
 
 	<div class="pdcHeader">
@@ -101,7 +104,7 @@ function personalDataConfirmCancel(){
 
 	<h4>5. Quyền và nghĩa vụ của Người lao động</h4>
 	<ul>
-		<li> - Quyền hạn: Tôi có quyền được biết, truy cập, chỉnh sửa, yêu cầu xóa dữ liệu, hạn chế hoặc phản đối xử lý dữ liệu, rút lại sự đồng ý (bằng văn bản) và các quyền khác quy định tại Nghị định 13/2023/NĐ-CP.</li>
+		<li> - Quyền hạn: Tôi có quyền được biết, truy cập, chỉnh sửa, yêu cầu xóa dữ liệu, hạn chế hoặc phản đối xử lý dữ liệu, rút lại sự đồng ý (bằng văn bản) và các quyền khác quy định tại Nghị định 356/2025/NĐ-CP.</li>
 		<li> - Lưu ý về rút lại sự đồng ý: Tôi hiểu rằng việc rút lại sự đồng ý không làm ảnh hưởng đến tính hợp pháp của việc xử lý dữ liệu đã thực hiện trước đó, và Công ty vẫn có quyền tiếp tục xử lý các dữ liệu bắt buộc theo quy định của pháp luật về lao động, thuế, bảo hiểm và các bộ luật có liên quan khác.</li>
 		<li> - Nghĩa vụ: Tôi cam kết cung cấp thông tin/dữ liệu chính xác, trung thực và thông báo kịp thời cho Công ty khi có sự thay đổi.</li>
 	</ul>
@@ -133,5 +136,88 @@ function personalDataConfirmCancel(){
 			</li>
 		</ul>
 	</div>
+</c:when>
+<c:otherwise>
+	<h2>개인정보 처리 동의서</h2>
+
+	<div class="pdcHeader">
+		<div class="pdcField"><b>성명:</b> ${LoginUser.localName}</div>
+		<div class="pdcField"><b>사번 (ID):</b> ${LoginUser.empID}</div>
+		<div class="pdcField"><b>직급:</b> ${LoginUser.positionNoName}</div>
+		<div class="pdcField"><b>팀 (Team):</b> ${LoginUser.team}, <b>파트 (Part):</b> ${LoginUser.part}, <b>셀 (Cell):</b> ${LoginUser.cell}</div>
+	</div>
+
+	<p>본인은 개인정보 보호 관련 법령을 준수하고, 회사의 인사 관리 업무 수행 및 근로자의 권익 보장을 위한 법적 근거를 마련하기 위해, 다음과 같은 내용으로 본인의 개인정보를 회사에 자발적으로 제공하고 처리를 동의합니다.</p>
+
+	<h4>1. 처리하는 개인정보의 항목</h4>
+	<ul>
+		<li> - 일반 개인정보: 성명, 생년월일, 성별, 전화번호, 이메일 주소, 연락처 주소, 증명사진/인물사진, 주민등록증/여권 정보 등</li>
+		<li> - 민감정보 (해당하는 경우): 주민등록증 사본 이미지, 건강 정보 (요구되는 경우에 한함) 등</li>
+	</ul>
+
+	<h4>2. 개인정보의 처리 방법</h4>
+	<p>개인정보는 관련 법령에 따라 수집, 분석, 저장, 암호화, 제공, 이전 또는 기타 관련 행위의 방식으로 처리될 수 있습니다.</p>
+
+	<h4>3. 개인정보의 처리 목적</h4>
+	<ul>
+		<li> - 근로관계 관리, 근로계약 이행, 인사고과 및 성과 평가</li>
+		<li> - 사회보험 신고 및 가입</li>
+		<li> - 급여 계좌 개설 및 급여 지급</li>
+		<li> - 개인소득세 세원 등록 및 부양가족 등록</li>
+		<li> - 한화생명 단체보험 가입, 출산·육아휴직, 산업재해, 정기 건강검진 등 복리후생 관리</li>
+		<li> - 전문성 향상을 위한 교육 및 법정 의무 교육/자격증 취득 지원</li>
+		<li> - 법적 의무 준수 (Government inspection, 감사 대응, 행정기관 보고 등)</li>
+		<li> - 비상 연락망 구축 및 사내 커뮤니케이션</li>
+		<li> - 그룹웨어 (Groupware), 이메일, ERP, MES 등 사내 시스템 계정 발급 및 관리</li>
+		<li> - 그룹사 경영 관리를 위한 한국 본사로의 데이터 공유 및 국외 이전</li>
+	</ul>
+	<p class="pdcCheckboxLine">
+		<b>본인은 위 조항에 동의합니다.</b>
+		&nbsp;&nbsp;<label><input type="radio" name="pdcAgreeChoice" value="yes"> 동의함</label>
+		&nbsp;&nbsp;<label><input type="radio" name="pdcAgreeChoice" value="no"> 동의하지 않음</label>
+	</p>
+
+	<h4>4. 개인정보의 처리 및 보유 기간</h4>
+	<ul>
+		<li> - 시작일: 본 동의서에 서명한 날부터</li>
+		<li> - 종료일: 근로계약이 종료되고 회사가 관련 법령 (세법, 사회보험법, 공공기록물 관리법 등)에 따른 모든 법적 의무 및 서류 보존을 완료할 때까지 (단, 관계 기관의 별도 요청이 있는 경우는 예외로 함)</li>
+	</ul>
+
+	<h4>5. 근로자의 권리 및 의무</h4>
+	<ul>
+		<li> - 권리: 본인은 개인정보 보호법 356/2025/NĐ-CP 의정에 따라 열람, 정정, 삭제 요청, 처리 정지 및 반대, 동의 철회 (서면) 등의 권리를 행사할 수 있습니다.</li>
+		<li> - 동의 철회 관련 유의사항: 동의를 철회하더라도 철회 전 이루어진 개인정보 처리의 적법성에는 영향이 없으며, 회사는 노동, 세무, 보험 등 관련 법령에 따라 필수적인 개인정보를 계속 처리할 수 있음을 이해합니다.</li>
+		<li> - 의무: 본인은 정확하고 진실된 정보를 제공할 것을 약속하며, 정보 변경 시 회사에 지체 없이 통보해야 합니다.</li>
+	</ul>
+
+	<p>본인은 본 동의서의 모든 내용을 충분히 읽고 이해하였으며, 위 선택 항목에 대해 자발적으로 동의합니다.</p>
+
+	<div class="pdcSign">
+		<div><i><fmt:formatDate value="${pdcNow}" pattern="yyyy'년' MM'월' dd'일'"/></i></div>
+		<div class="pdcSignRole">개인정보 주체 (근로자)</div>
+		<div><i>(서명 / 친필 성명)</i></div>
+		<div><b>${LoginUser.localName}</b></div>
+	</div>
+
+	<div class="formBar">
+		<ul>
+			<li>
+				<div class="buttonActive">
+					<div class="buttonContent">
+						<button type="button" onclick="return personalDataConfirmAgree();">동의</button>
+					</div>
+				</div>
+			</li>
+			<li>
+				<div class="button">
+					<div class="buttonContent">
+						<button type="button" onclick="return personalDataConfirmCancel();">취소</button>
+					</div>
+				</div>
+			</li>
+		</ul>
+	</div>
+</c:otherwise>
+</c:choose>
 </div>
 </div>

@@ -369,4 +369,27 @@ public class NoticeManageSerImpl implements NoticeManageSer{
 			map.put("language", map.get("interLanguage"));
 			return noticeDAO.getPersonalDataConfirmDetail(map);
 		}
+
+		@Override
+		public List getPersonalDataConfirmDetailList(HttpServletRequest request) throws Exception {
+			String language = ObjectBindUtil.getRequestParamData(request).get("interLanguage") + "";
+			String personIdBatch = request.getParameter("PERSON_ID_BATCH");
+			List resultList = new ArrayList();
+			if (personIdBatch != null && personIdBatch.trim().length() > 0) {
+				String[] personIds = personIdBatch.split(",");
+				for (String personId : personIds) {
+					if (personId == null || personId.trim().length() == 0) {
+						continue;
+					}
+					Map map = new LinkedHashMap();
+					map.put("PERSON_ID", personId);
+					map.put("language", language);
+					Map detail = noticeDAO.getPersonalDataConfirmDetail(map);
+					if (detail != null) {
+						resultList.add(detail);
+					}
+				}
+			}
+			return resultList;
+		}
 }

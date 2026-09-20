@@ -66,7 +66,7 @@ public class LoginSerImpl implements LoginSer {
 		String reqCpny = StringUtil.checkNull(request.getParameter("reqCpny")) ;
 		String sysType = StringUtil.checkNull(request.getParameter("sysType")) ;
 		String reqLanguage = StringUtil.checkNull(request.getParameter("reqLanguage")) ;
-		if(!reqLanguage.equals("")){
+		if(!reqLanguage.equals("") && !reqLanguage.equalsIgnoreCase("null")){
 			language = reqLanguage;
 		}
 //		String checkHubByIP = StringUtil.checkNull(request.getParameter("checkHubByIP")) ;

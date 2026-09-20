@@ -614,4 +614,21 @@ public class NoticeManageCtroller {
 			modelMap.put("item", item);
 			return new ModelAndView("/sys/notice/viewPersonalDataConfirmDetail", modelMap);
 		}
+
+		/**
+		 * In bản xác nhận đồng ý xử lý dữ liệu cá nhân (nhiều dòng đã chọn)
+		 * @param request
+		 * @param response
+		 * @param modelMap
+		 * @return
+		 * @throws Exception
+		 */
+		@SuppressWarnings("unchecked")
+		@RequestMapping(value = "/viewPersonalDataConfirmPrint")
+		public ModelAndView viewPersonalDataConfirmPrint(HttpServletRequest request,
+				HttpServletResponse response, ModelMap modelMap) throws Exception {
+			List pList = noticeSer.getPersonalDataConfirmDetailList(request);
+			modelMap.put("pList", pList);
+			return new ModelAndView("/sys/notice/viewPersonalDataConfirmPrint", modelMap);
+		}
 }

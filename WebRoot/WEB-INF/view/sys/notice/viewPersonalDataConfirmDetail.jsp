@@ -5,12 +5,21 @@
 .pdcPage h2 { text-align:center; font-size:16px; margin:0 0 14px 0; }
 .pdcPage h4 { font-size:12.5px; font-weight:bold; margin:12px 0 5px 0; color:#111; }
 .pdcPage ul { margin:0 0 6px 18px; padding:0; }
-.pdcPage ul li { margin:3px 0; }
+.pdcPage ul li { margin:3px 0; line-height: 18px; }
 .pdcPage p { margin:6px 0; line-height:1.6; font-size:12.5px; color:#222; }
 .pdcHeader { margin-bottom:10px; font-size:12.5px; }
 .pdcHeader .pdcField { margin:3px 0; }
-.pdcStatus { margin-top:16px; padding:10px 14px; background:#eef7ee; border:1px solid #b6dcb6; font-size:12.5px; }
+.pdcCheckboxLine { margin-top:10px; }
+.pdcCheckboxLine label { font-weight:normal; }
+.pdcCheckboxLine input[type=radio] { vertical-align:middle; margin-right:2px; }
+.pdcSign { margin-top:22px; text-align:right; font-size:12.5px; }
+.pdcSign > div { margin:2px 0; }
+.pdcSignRole { font-weight:bold; margin-top:6px !important; }
+.pdcSignMeta { color:#555; }
 </style>
+<c:if test="${not empty item.CONFIRM_DATE}">
+<c:set var="pdcDateArr" value="${fn:split(fn:split(item.CONFIRM_DATE, ' ')[0], '/')}" />
+</c:if>
 <div class="pageContent" layoutH="10">
 <div class="pdcPage">
 	<h2>PHIẾU ĐỒNG Ý XỬ LÝ DỮ LIỆU CÁ NHÂN</h2>
@@ -26,8 +35,8 @@
 
 	<h4>1. Loại dữ liệu cá nhân được xử lý</h4>
 	<ul>
-		<li>Dữ liệu cá nhân cơ bản: Họ và tên, ngày tháng năm sinh, giới tính, số điện thoại, địa chỉ email, địa chỉ liên hệ, hình ảnh cá nhân, thông tin CMND/CCCD/Hộ chiếu...</li>
-		<li>Dữ liệu cá nhân nhạy cảm (nếu có): Hình ảnh thẻ căn cước, thông tin sức khỏe (nếu có yêu cầu)...</li>
+		<li> - Dữ liệu cá nhân cơ bản: Họ và tên, ngày tháng năm sinh, giới tính, số điện thoại, địa chỉ email, địa chỉ liên hệ, hình ảnh cá nhân, thông tin CMND/CCCD/Hộ chiếu...</li>
+		<li> - Dữ liệu cá nhân nhạy cảm (nếu có): Hình ảnh thẻ căn cước, thông tin sức khỏe (nếu có yêu cầu)...</li>
 	</ul>
 
 	<h4>2. Phương thức xử lý dữ liệu:</h4>
@@ -35,37 +44,47 @@
 
 	<h4>3. Mục đích xử lý dữ liệu cá nhân</h4>
 	<ul>
-		<li>Quản lý quan hệ lao động, thực hiện hợp đồng, đánh giá hiệu suất</li>
-		<li>Kê khai, tham gia bảo hiểm xã hội (BHXH)</li>
-		<li>Mở tài khoản, chi trả lương qua ngân hàng</li>
-		<li>Đăng ký mã số thuế TNCN, người phụ thuộc</li>
-		<li>Tham gia bảo hiểm nhóm Hanwha Life và quản lý các chế độ ốm đau, thai sản, tai nạn lao động, khám sức khỏe định kỳ</li>
-		<li>Đào tạo nâng cao trình độ chuyên môn, đào tạo cấp các loại chứng chỉ theo yêu cầu của pháp luật</li>
-		<li>Tuân thủ quy định pháp luật như: phục vụ thanh tra, kiểm tra và báo cáo cơ quan nhà nước</li>
-		<li>Liên hệ khẩn cấp, truyền thông nội bộ</li>
-		<li>Cấp, quản trị tài khoản truy cập hệ thống Groupware/Mail/ERP/MES</li>
-		<li>Chia sẻ, chuyển dữ liệu cho công ty mẹ tại Hàn Quốc nhằm phục vụ quản trị trong tập đoàn</li>
+		<li> - Quản lý quan hệ lao động, thực hiện hợp đồng, đánh giá hiệu suất</li>
+		<li> - Kê khai, tham gia bảo hiểm xã hội (BHXH)</li>
+		<li> - Mở tài khoản, chi trả lương qua ngân hàng</li>
+		<li> - Đăng ký mã số thuế TNCN, người phụ thuộc</li>
+		<li> - Tham gia bảo hiểm nhóm Hanwha Life và quản lý các chế độ ốm đau, thai sản, tai nạn lao động, khám sức khỏe định kỳ</li>
+		<li> - Đào tạo nâng cao trình độ chuyên môn, đào tạo cấp các loại chứng chỉ theo yêu cầu của pháp luật</li>
+		<li> - Tuân thủ quy định pháp luật như: phục vụ thanh tra, kiểm tra và báo cáo cơ quan nhà nước</li>
+		<li> - Liên hệ khẩn cấp, truyền thông nội bộ</li>
+		<li> - Cấp, quản trị tài khoản truy cập hệ thống Groupware/Mail/ERP/MES</li>
+		<li> - Chia sẻ, chuyển dữ liệu cho công ty mẹ tại Hàn Quốc nhằm phục vụ quản trị trong tập đoàn</li>
 	</ul>
+	<p class="pdcCheckboxLine">
+		<b>Tôi đồng ý với điều khoản nêu trên</b>
+		&nbsp;&nbsp;<label><input type="radio" checked="checked" disabled="disabled"> Có</label>
+		&nbsp;&nbsp;<label><input type="radio" disabled="disabled"> Không</label>
+	</p>
 
 	<h4>4. Thời gian bắt đầu và kết thúc xử lý dữ liệu</h4>
 	<ul>
-		<li>Thời gian bắt đầu: Kể từ ngày tôi ký xác nhận vào Giấy đồng ý này.</li>
-		<li>Thời gian kết thúc: Cho đến khi Hợp đồng lao động chấm dứt và Công ty đã hoàn tất toàn bộ các nghĩa vụ pháp lý, lưu trữ hồ sơ theo quy định của pháp luật (Thuế, BHXH, Lưu trữ quốc gia), trừ trường hợp có yêu cầu khác của cơ quan nhà nước.</li>
+		<li> - Thời gian bắt đầu: Kể từ ngày tôi ký xác nhận vào Giấy đồng ý này.</li>
+		<li> - Thời gian kết thúc: Cho đến khi Hợp đồng lao động chấm dứt và Công ty đã hoàn tất toàn bộ các nghĩa vụ pháp lý, lưu trữ hồ sơ theo quy định của pháp luật (Thuế, BHXH, Lưu trữ quốc gia), trừ trường hợp có yêu cầu khác của cơ quan nhà nước.</li>
 	</ul>
 
 	<h4>5. Quyền và nghĩa vụ của Người lao động</h4>
 	<ul>
-		<li>Quyền hạn: Tôi có quyền được biết, truy cập, chỉnh sửa, yêu cầu xóa dữ liệu, hạn chế hoặc phản đối xử lý dữ liệu, rút lại sự đồng ý (bằng văn bản) và các quyền khác quy định tại Nghị định 13/2023/NĐ-CP.</li>
-		<li>Lưu ý về rút lại sự đồng ý: Tôi hiểu rằng việc rút lại sự đồng ý không làm ảnh hưởng đến tính hợp pháp của việc xử lý dữ liệu đã thực hiện trước đó, và Công ty vẫn có quyền tiếp tục xử lý các dữ liệu bắt buộc theo quy định của pháp luật về lao động, thuế, bảo hiểm và các bộ luật có liên quan khác.</li>
-		<li>Nghĩa vụ: Tôi cam kết cung cấp thông tin/dữ liệu chính xác, trung thực và thông báo kịp thời cho Công ty khi có sự thay đổi.</li>
+		<li> - Quyền hạn: Tôi có quyền được biết, truy cập, chỉnh sửa, yêu cầu xóa dữ liệu, hạn chế hoặc phản đối xử lý dữ liệu, rút lại sự đồng ý (bằng văn bản) và các quyền khác quy định tại Nghị định 356/2025/NĐ-CP.</li>
+		<li> - Lưu ý về rút lại sự đồng ý: Tôi hiểu rằng việc rút lại sự đồng ý không làm ảnh hưởng đến tính hợp pháp của việc xử lý dữ liệu đã thực hiện trước đó, và Công ty vẫn có quyền tiếp tục xử lý các dữ liệu bắt buộc theo quy định của pháp luật về lao động, thuế, bảo hiểm và các bộ luật có liên quan khác.</li>
+		<li> - Nghĩa vụ: Tôi cam kết cung cấp thông tin/dữ liệu chính xác, trung thực và thông báo kịp thời cho Công ty khi có sự thay đổi.</li>
 	</ul>
 
-	<p>Người lao động đã xác nhận đã đọc, hiểu rõ và đầy đủ toàn bộ nội dung của Biểu mẫu này, và tự nguyện đưa ra sự đồng ý đối với các nội dung nêu trên.</p>
+	<p>Tôi xác nhận đã đọc, hiểu rõ và đầy đủ toàn bộ nội dung của Biểu mẫu này. Tôi tự nguyện đưa ra sự đồng ý đối với các nội dung đã tích chọn ở trên.</p>
 
-	<div class="pdcStatus">
-		<b>Đã xác nhận đồng ý</b><br/>
-		Thời gian xác nhận: ${item.CONFIRM_DATE}<br/>
-		Địa chỉ IP: ${item.IP}
+	<div class="pdcSign">
+		<c:if test="${not empty pdcDateArr[2]}">
+		<div><i>Hà Nội, ngày ${pdcDateArr[0]} tháng ${pdcDateArr[1]} năm ${pdcDateArr[2]}</i></div>
+		</c:if>
+		<div class="pdcSignRole">Chủ thể dữ liệu cá nhân</div>
+		<div><i>(Ký, ghi rõ họ tên)</i></div>
+		<div><b>${item.LOCAL_NAME}</b></div>
+		<div class="pdcSignMeta">Thời gian ký: ${item.CONFIRM_DATE}</div>
+		<div class="pdcSignMeta">Địa chỉ IP: ${item.IP}</div>
 	</div>
 </div>
 </div>
