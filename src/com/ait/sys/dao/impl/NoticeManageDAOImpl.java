@@ -303,16 +303,16 @@ public class NoticeManageDAOImpl extends SqlMapClientSupport implements NoticeMa
 	}
 	
 	@SuppressWarnings("unchecked")
-	public List viewRecordList(Object object, String target) {
+	public List viewRecordList(Object object, String target) {		
 		List list = new ArrayList();
 		try {
 			list = this.queryForList("sys.notice."+target, object);
-		} catch (SQLException e) {
+		} catch (SQLException e) {			
 			e.printStackTrace();
 		}
 		return list;
 	}
-
+	
 	@Override
 	public List getFeedbackList(Object parameterObject) throws Exception {
 		return this.queryForList("sys.notice.getFeedbackList", parameterObject);
@@ -335,7 +335,7 @@ public class NoticeManageDAOImpl extends SqlMapClientSupport implements NoticeMa
 	public Map getFeedbackById(Object parameterObject) throws Exception {
 		return (LinkedHashMap) this.queryForObject("sys.notice.getFeedbackById", parameterObject);
 	}
-
+	
 	@Override
 	public List getPersonalDataConfirmList(Object parameterObject) throws Exception {
 		return this.queryForList("sys.notice.getPersonalDataConfirmList", parameterObject);

@@ -161,7 +161,8 @@
 			               TO_CHAR(CARD.APPLY_TIME, 'YYYY/MM/DD ') ORDER_TIME,
 			               TO_CHAR(CARD.IN_TIME, 'DD/MM/YYYY HH24:MI') FROM_TIME,
 			               TO_CHAR(CARD.OUT_TIME, 'DD/MM/YYYY HH24:MI') TO_TIME,
-			               TO_NUMBER(CARD.WORK_HOUR) APPLY_LENGTH,
+			               TO_NUMBER( (CASE WHEN ROUND((CARD.OUT_TIME - CARD.IN_TIME)*24 ,2) > 6 THEN ROUND((CARD.OUT_TIME - CARD.IN_TIME)*24 ,2) - 1
+                                            ELSE ROUND((CARD.OUT_TIME - CARD.IN_TIME)*24 ,2) END)) APPLY_LENGTH,
 			               CARD.APPLY_REASON REMARK,
 			               0 BATCH_YN,
 			               0 BATCH_NO,
@@ -199,15 +200,8 @@
 			 WHERE A.PERSON_ID = HR.PERSON_ID
 			   AND A.PERSON_ID NOT LIKE '111111%'
 			   AND HR.CPNY_ID = #interCpnyID:VARCHAR#
-		]]>
-		<isNotEmpty prepend="AND" property="APPLY_NOS_FILTER">
-			<![CDATA[
-				A.APPLY_NO IN ($APPLY_NOS_FILTER$)
-			]]>
-		</isNotEmpty>
-		<![CDATA[
 			 ORDER BY A.ORDER_TIME) APPLY_DATA
-		]]>
+		]]>	  
 	</select>
 	
 	<select id="getAffirmListByApplyNo" parameterClass="linkMap" resultClass="linkMap" remapResults="true">

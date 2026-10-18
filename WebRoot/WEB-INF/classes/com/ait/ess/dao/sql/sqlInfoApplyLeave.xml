@@ -633,6 +633,8 @@
 			       get_global_name(ESS.AFFIRM_FLAG,#interLanguage:VARCHAR#) AFFIRM_FLAG_NAME,
 			       ESS.AFFIRM_FLAG,
 			       ESS.CONFIRM_FLAG,
+			       ESS.BUSINESS_YN,
+			       ESS.BUSINESS_ADDRESS,
 			       get_local_name_by_personid(ESS.CREATED_BY,#CPNY_ID#) CREATED_BY,
 			       ESS.CREATE_DATE,
 			       ESS.CREATED_IP,
@@ -1294,6 +1296,8 @@
 					  TO_CHAR(EL.UPDATE_DATE,'YYYY-MM-DD') UPDATE_DATE,
 					  get_local_name_by_personid(EL.UPDATED_BY,#CPNY_ID#) UPDATED_NAME,
 					  EL.AFFIRM_FLAG,
+					  EL.BUSINESS_YN,
+					  EL.BUSINESS_ADDRESS,
 					  EL.CONFIRM_FLAG,
 					  GET_GLOBAL_NAME(EL.AFFIRM_FLAG,#interLanguage:VARCHAR#) AFFIRM_FLAG_NAME,
 					  HR.EMPID,
@@ -1368,6 +1372,8 @@
 					  TO_CHAR(EL.UPDATE_DATE,'YYYY-MM-DD') UPDATE_DATE,
 					  get_local_name_by_personid(EL.UPDATED_BY,#CPNY_ID#) UPDATED_NAME,
 					  EL.AFFIRM_FLAG,
+					  EL.BUSINESS_YN,
+					  EL.BUSINESS_ADDRESS,
 					  EL.CONFIRM_FLAG,
 					  GET_GLOBAL_NAME(EL.AFFIRM_FLAG,#interLanguage:VARCHAR#) AFFIRM_FLAG_NAME,
 					  HR.EMPID,
@@ -1549,6 +1555,7 @@
 				 FROM AR_DETAIL_$interCpnyID$ EC,HR_EMPLOYEE HR
 				 WHERE EC.PERSON_ID = HR.PERSON_ID
 				 	AND HR.PERSON_ID NOT LIKE '111111%'
+				 	AND HR.EMP_OFFICE <> '123452'
 				    AND EC.AR_DATE_STR NOT IN
        (SELECT AR_DATE_STR
           FROM ESS_CARD_APPLY_TB CARD
@@ -5824,6 +5831,8 @@
 		        APPLY_LENGTH,
 		        AFFIRM_FLAG,
 		        LEAVE_REASON,
+		        BUSINESS_YN,
+		        BUSINESS_ADDRESS,
 		        CREATE_DATE,
 		        CREATED_BY,
 		        CREATED_IP,
@@ -5842,6 +5851,8 @@
 		        GET_AR_LEAVE_LENGTH(#PERSON_ID:VARCHAR#,#interCpnyID#,TO_DATE(#LEAVE_FROM_TIME:VARCHAR# || #fromTime:VARCHAR#, 'DD/MM/YYYY HH24:MI:SS'),TO_DATE(#LEAVE_TO_TIME:VARCHAR# || #toTime:VARCHAR#, 'DD/MM/YYYY HH24:MI:SS'),#APPLY_TYPE_CODE:VARCHAR#),
 		        #APPLY_AFFIRM_FLAG#,
 		        #LEAVE_REASON:VARCHAR#,
+		        #BUSINESS_YN#,
+		        #BUSINESS_ADDRESS:VARCHAR#,
 		        SYSDATE,
 		        #adminID:VARCHAR#,
 		        #adminIP:VARCHAR#,
@@ -5943,6 +5954,7 @@
 			       SUM(USE_VAC　+　AFFIRM_USE_VAC　+　USE_VAC_CNT * 8) USE_VACSH,
 			       SUM(TOT_VAC_CNT) YEAR_VAC_CNT,
 		           SUM(ADD_VAC) ADD_VAC,
+		           SUM(VAC_YN) VAC_YN,
 		           SUM(LAST_YEAR_VAC) LAST_YEAR_VAC,
 			       SUM(AFFIRM_USE_VAC) AFFIRM_USE_VAC,
 			       SUM(MENT_VAC) MENT_VAC,
@@ -5961,6 +5973,7 @@
 			  			   A.USE_VAC_CNT,
 			  			   A.LAST_YEAR_VAC,
 			               AR_USE_VACATION(TO_CHAR(A.STRT_DATE,'YYYY/MM/DD'),TO_CHAR(A.END_DATE,'YYYY/MM/DD'),A.CPNY_ID, A.PERSON_ID, 'CONFIRM') USE_VAC,
+			               AR_USE_VACATION(TO_CHAR(A.STRT_DATE,'YYYY/MM/DD'),TO_CHAR(A.END_DATE,'YYYY/MM/DD'),A.CPNY_ID, A.PERSON_ID, 'ANUAL') VAC_YN,
 			               AR_USE_VACATION(TO_CHAR(A.STRT_DATE,'YYYY/MM/DD'),TO_CHAR(A.END_DATE,'YYYY/MM/DD'),A.CPNY_ID, A.PERSON_ID, 'AFFIRM') AFFIRM_USE_VAC
 			          FROM AR_VAC_EMP A
 			         WHERE A.PERSON_ID = #adminID#
@@ -6267,6 +6280,8 @@
 			    AFFIRM_FLAG = 14014306,
 			    ACTIVITY = 1,
 			    BATCH_NO = NVL(#BATCH_NO#,0),
+			    BUSINESS_YN = #BUSINESS_YN#,
+			    BUSINESS_ADDRESS = #BUSINESS_ADDRESS#,
 			    UPDATE_DATE = SYSDATE,
 			    UPDATED_BY = #adminID#,
 			    UPDATED_IP = #adminIP#,
@@ -6325,8 +6340,8 @@
 		values(
 			#APPLY_NO_SEQ#,
 			'21',
-			to_date(to_char(SYSDATE, 'yyyy-MM-DD ')||'08:00:00', 'yyyy-MM-DD hh24:mi:ss'),
-			to_date(to_char(SYSDATE, 'yyyy-MM-DD ')||'17:00:00', 'yyyy-MM-DD hh24:mi:ss'),
+			to_date(to_char(SYSDATE, 'yyyy-MM-DD ')||'07:45:00', 'yyyy-MM-DD hh24:mi:ss'),
+			to_date(to_char(SYSDATE, 'yyyy-MM-DD ')||'17:33:00', 'yyyy-MM-DD hh24:mi:ss'),
 			SYSDATE,
 			#adminID#,
 			#adminIP#,

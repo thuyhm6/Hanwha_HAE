@@ -306,7 +306,7 @@ function getAffirmor_ess3434(index){
 						//htm +='<input type="hidden" id="approvType'+ index +'_'+ count +'" name="approvType" value="1" />';
 						//htm +='<input type="hidden" name="approvTypeIndex" value="' + count + '" />';
 						htm +='<input id="dwz.person.AFFIRMOR_IDApplyAbnormal'+ index +'_'+ count +'" name="AFFIRMOR_ID" value="'+ data.affirmorList[i].AFFIRMOR_ID +'" type="hidden"/>';
-						htm +='<input id="dwz.person.InfoEMPINFOApplyAbnormal'+ index +'_'+ count +'" value="'+data.affirmorList[i].LOCAL_NAME+'/'+data.affirmorList[i].POSITION_NAME+'/'+data.affirmorList[i].DEPTNAME+'"  type="text"  size="40" disabled="disabled"/>';
+						htm +='<input id="dwz.person.InfoEMPINFOApplyAbnormal'+ index +'_'+ count +'" value="'+data.affirmorList[i].LOCAL_NAME+'/'+data.affirmorList[i].POSITION_NAME+'/'+data.affirmorList[i].DEPTNAME+'"  type="text"  size="20" disabled="disabled"/>';
 						htm +='</td>';
 						htm +='<td class="td_type" style="text-align: center" width="20%">';
 						htm +='<input id="dwz.person.EMPINFOApplyAbnormal'+ index +'_'+ count +'" name="empid" value="'+data.affirmorList[i].EMPID+'" type="text" title="<spring:message code="evs.affirm.please_input_enter.e"/>" size="10" class="required" lookupGroup="person" onkeydown="submitKeyClick_applyOt(this,' + count + ',event)"/>';
@@ -343,7 +343,7 @@ function addRowByIDApplyAbnormal(index,currentRowID){
 	//htm +='<input type="hidden" id="approvType'+ index +'_'+ count +'" name="approvType" value="1" />';
 	//htm +='<input type="hidden" name="approvTypeIndex" value="' + count + '" />';
 	htm +='<input id="dwz.person.AFFIRMOR_IDApplyAbnormal'+ index +'_'+ count +'" name="AFFIRMOR_ID" value="" type="hidden"/>';
-	htm +='<input id="dwz.person.InfoEMPINFOApplyAbnormal'+ index +'_'+ count +'"  type="text"  size="40" disabled="disabled"/>';
+	htm +='<input id="dwz.person.InfoEMPINFOApplyAbnormal'+ index +'_'+ count +'"  type="text"  size="20" disabled="disabled"/>';
 	htm +='</td>';
 	htm +='<td class="td_type" style="text-align: center" width="20%">';
 	htm +='<input id="dwz.person.EMPINFOApplyAbnormal'+ index +'_'+ count +'" name="empid" type="text" alt="<spring:message code="evs.affirm.please_input_enter.e"/>" title="<spring:message code="evs.affirm.please_input_enter.e"/>" size="10" class="required" lookupGroup="person" onkeydown="submitKeyClick_applyOt(this,' + count + ',event)"/>';	htm +='</td>';
@@ -437,6 +437,11 @@ function submitKeyClick_applyOt(obj,index,event){
 		}
     }
  }
+ 
+function changeURL_ar0234(applyNo){
+	var href = "/ess/infoApply/viewApprovaledLeaveInfo?seach_APPLY_NO=" + applyNo;
+	$.pdialog.open(href,"ar0234", "<spring:message code='ar.viewApplyAttenanceManagentInfoList.MINGXICHAKAN.b'/>", {width:1000,height:800,mask:true});//明细查看
+}
 </script>
 <div id="viewApplyAttenBatch"  class="pageHeader" >
 	<form onsubmit="return navTabSearch(this);" action="/ess/infoApplyAttendance/viewAttendanceExForBatchInfoList?firstFlag=N&deleteYN=Y" method="post"
@@ -572,16 +577,16 @@ function submitKeyClick_applyOt(obj,index,event){
 </div >
 	<form name="delAttenanceExForm" id="delAttenanceExFormBatch" method="post" action="/ess/infoApplyAttendance/delAttendanceExInBatchForBatch" 
 	  onsubmit="return delAttenanceExBatchInfo(this, navTabAjaxDone);">     
-		<table class="orderList" width="1700px">                                           
+		<table class="orderList" width="2600px">                                           
 			<thead>
 				<tr>
-				    <th style="text-align: center" width="2%">
+				    <th style="text-align: center" width="1%">
 						NO
 					</th>
 					<th style="text-align: center" width="1%">
 				    	<input type="checkbox" class="checkboxCtrl" group="EX_LEAVE" />
 				    </th>
-				    <th style="text-align: center" width="5%">
+				    <th style="text-align: center" width="3%">
 						<!--社号--><spring:message code="ess.infoApply.EMPID" />
 					</th>
 					<th style="text-align: center" width="8%">
@@ -601,13 +606,19 @@ function submitKeyClick_applyOt(obj,index,event){
 					<th style="text-align: center;" width="10%">
 						<!--打卡时间--><spring:message code="ess.infoApply.card_clock_time" />
 					</th>
-					<th style="text-align: center;" width="12%" class="titleColor">
+					<th style="text-align: center;" width="10%" class="titleColor">
 						<!--时间段--><spring:message code="ar.viewardetail.title.dateduan" />
 					</th>
 					<th style="text-align: center" width="10%" class="titleColor">
 						<!--原因--><spring:message code="ess.infoApply.Reason" /> (<spring:message code="ar.viewsummaryyiqueren" /> <spring:message code="hr.viewRelation.title.YES" /> <spring:message code="ess.title.SHANGBAN" />)
 					</th>
-					<th style="text-align: center" width="24%">
+					<th style="text-align: center" width="4%">
+						<!--社号--><spring:message code="ar.viewarcardrecord.title.beizhu" />
+					</th>
+					<%-- <th style="text-align: center" width="4%">
+						<!--姓名--><spring:message code="ess.affirmApply.title.remark.shenpizhuangtai" />
+					</th> --%>
+					<th style="text-align: center" width="40%">
 						<!--审批者--><spring:message code="hrm.contractInfo.APPROVAL_PERSON" />
 					</th>
 				</tr>
@@ -628,7 +639,12 @@ function submitKeyClick_applyOt(obj,index,event){
 					        <input type="hidden" id="AR_DATE_STR_${i.index}" value="${leaveApply.AR_DATE_STR}">
 					    </td>
 					    <td style="text-align: center">${leaveApply.EMPID}</td>
+					    <c:if test="${leaveApply.LEAVE_APPLY_NO eq null }">
 					    <td style="text-align: center">${leaveApply.LOCAL_NAME}</td>
+					    </c:if>
+					    <c:if test="${leaveApply.LEAVE_APPLY_NO ne null }">
+					    <td style="text-align: center; color: blue; cursor: pointer;" onclick='javascript:changeURL_ar0234(${leaveApply.LEAVE_APPLY_NO });'>${leaveApply.LOCAL_NAME}</td>
+					    </c:if>
 					    <td style="text-align: center">${leaveApply.DEPT_NAME}</td>
 					    <td style="text-align: center">${leaveApply.AR_DATE_STR}</td>
 					    <td style="text-align: center">${leaveApply.SHIFT_NAME} (${fn:substring(leaveApply.SHIFT_TIME,0,9)})</td>
@@ -705,12 +721,16 @@ function submitKeyClick_applyOt(obj,index,event){
 										<input id="OUT_MI_${i.index}" name="OUT_MI_${i.index}" type="text" class="digits required" size="3" maxlength="2" min="0" max="59" />&nbsp;&nbsp;
 						</td>
 				 	    <td style="text-align: center ;" sysLog="text" sysIndex="${i.index}" id="APPLY_REASON_${i.index}"></td>
+				 	    <td style="text-align: center">${leaveApply.LEAVE_CONTENT}</td>
+					    <%-- <td style="text-align: center">${leaveApply.AFFIRM_FLAG}&nbsp;<c:if test="${leaveApply.CONFIRM_FLAG ne '1' and leaveApply.CONFIRM_FLAG ne '2' and leaveApply.CONFIRM_FLAG ne null }"><!--人事未确认--><spring:message code="ess.title.WEIQUEREN" /></c:if><c:if test="${leaveApply.CONFIRM_FLAG eq '1' }"><!--人事通过--><spring:message code="ess.title.RENSHITONGGUO" /></c:if><c:if test="${leaveApply.CONFIRM_FLAG eq '2' }"><!--人事否决--><spring:message code="ess.title.RENSHITONGGUO" /></c:if></td>
+					     --%>
 				 	    <td style="text-align: center ;" id="AFFIRMOR_TD_${i.index}">
 				 	         <table width="100%" border="0" cellpadding="0" cellspacing="0" id="addApplyAbnormalAffirm_list_${i.index}">
 					         </table>
 						</td> 
 						<input type="hidden" name="applyAbnormalCount${i.index}" id="applyAbnormalCount${i.index}" value="1">
 					    <div id="modifyFlag_${i.index}" sysLog="modifyFlag" sysIndex="${i.index}" style="display:none;"></div>
+					    
 					</tr>
 			</c:forEach>
 			</tbody>

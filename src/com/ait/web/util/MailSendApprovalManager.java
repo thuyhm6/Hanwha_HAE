@@ -24,6 +24,7 @@ import javax.servlet.http.HttpServletRequest;
 
 import org.apache.commons.configuration.PropertiesConfiguration;
 import org.apache.commons.mail.HtmlEmail;
+import org.apache.axis.AxisProperties;
 import org.apache.log4j.Logger;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -41,7 +42,33 @@ import com.ait.sys.service.SendEmailSer;
 public class MailSendApprovalManager {
 	
 	private static final Logger logger = Logger.getLogger(MailSendApprovalManager.class);
-	
+	// ================= [Thầy Thủy] BẮT ĐẦU CẤU HÌNH TẠI ĐÂY =================
+    // Khối static này sẽ chạy đầu tiên khi Server khởi động Class này
+    static {
+        try {
+            System.out.println("========== [JEUS TLS FIX] Bắt đầu cấu hình TLS 1.2 ==========");
+            
+            // 1. Cấu hình JVM bắt buộc dùng TLS 1.2
+            System.setProperty("https.protocols", "TLSv1.2");
+            System.setProperty("jdk.tls.client.protocols", "TLSv1.2");
+
+            // 2. Ép Axis sử dụng Class Factory tùy chỉnh
+            // LƯU Ý: Đảm bảo bạn đã tạo file TLS12SocketFactory.java ở package com.ait.web.util
+            String factoryClass = "com.ait.web.util.TLS12SocketFactory"; 
+            
+            // Cấu hình vào System Property
+            System.setProperty("axis.socketSecureFactory", factoryClass);
+            
+            // Cấu hình trực tiếp vào AxisProperties (Quan trọng)
+            org.apache.axis.AxisProperties.setProperty("axis.socketSecureFactory", factoryClass);
+            
+            System.out.println("========== [JEUS TLS FIX] Đã đăng ký thành công: " + factoryClass + " ==========");
+        } catch (Exception e) {
+            System.err.println("========== [JEUS TLS FIX] Lỗi cấu hình TLS: " + e.getMessage());
+            e.printStackTrace();
+        }
+    }
+    // ================= [Thầy Thủy] KẾT THÚC CẤU HÌNH =================
 	private HtmlEmail mailSender;
 			
 	private String PASS = "通过";
@@ -57,7 +84,7 @@ public class MailSendApprovalManager {
 	private String APPROVAL_SEND_FLAG = "1";
 	
 
-	/**
+    /**
      * approval web service url
      */
     //@Value("${approval.webservice.url}")
@@ -72,7 +99,8 @@ public class MailSendApprovalManager {
     //@Value("${org.webservice.url}")
     //http://ci.eagleoffice.co.kr/api/ss/org/service/NeoOrgWs
     //http://ep.circle.hanwha.com/api/ss/org?wsdl
-    private String ORG_WEBSERVICE_URL = "https://ep.cleverse.hanwha.com/soap/org/neoOrgWs?wsdl";
+    //https://ep.cleverse.hanwha.com/soap/org/neoOrgWs?wsdl
+    private String ORG_WEBSERVICE_URL = "https://ep.cleverse.hanwha.com/soap/org/neoOrgWs?type=501";
     
     /**
      * slo web service url
@@ -95,20 +123,19 @@ public class MailSendApprovalManager {
 	 */
 	@SuppressWarnings("unchecked")
 	public boolean sendAffirmInfoEmailApproval(HttpServletRequest request){
-		return this.sendAffirmInfoEmailApproval(request, null);
-	}
-
-	/**
-	 * 获取需要发送待审批信息的审批者，发送到eagleoffice
-	 * @param request
-	 * @param applyNos 只同步这些申请编号(逗号分隔)的数据；为空时同步所有待发送数据（保留原有全量同步行为）
-	 * @return boolean
-	 */
-	@SuppressWarnings("unchecked")
-	public boolean sendAffirmInfoEmailApproval(HttpServletRequest request, String applyNos){
 		boolean resultBool = false;
+		// 1. Cấu hình JVM (Vẫn giữ để đảm bảo các thư viện khác nếu có dùng thì hiểu)
+		System.setProperty("https.protocols", "TLSv1.2");
+		System.setProperty("jdk.tls.client.protocols", "TLSv1.2");
+
+		// 2. Đăng ký Factory Mới (Dùng AxisProperties sẽ chắc chắn hơn System.setProperty)
+        // LƯU Ý: Phải điền chính xác [Package].[Tên Class] bạn vừa tạo ở Bước 1
+        String factoryClass = "com.ait.web.util.TLS12SocketFactory"; 
+        AxisProperties.setProperty("axis.socketSecureFactory", factoryClass);
+        
+        System.out.println("DEBUG: Đã đăng ký TLS12SocketFactory: " + factoryClass);
 		if("1".equals(APPROVAL_SEND_FLAG)){
-			List sendList = sendEmailSer.getAffirmInfoEmailApproval(request, applyNos);
+			List sendList = sendEmailSer.getAffirmInfoEmailApproval(request);
 			if(sendList != null){
 				for(int i=0;i<sendList.size();i++){
 					Map approvalMap = (Map) sendList.get(i);

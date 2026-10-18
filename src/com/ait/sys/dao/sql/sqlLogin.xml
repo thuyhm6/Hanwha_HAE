@@ -44,7 +44,7 @@
 		  	   HR.PHOTO_PATH AS photo_path,
                E.PERSON_ID  AS adminID,
                E.INCUMBENCY AS incumbency,
-               TO_CHAR(E.DATE_LAST_UP, 'DD/MM/YYYY') AS datelastup,
+               E.DATE_LAST_UP AS datelastup,
                E.PERSON_ID AS personId,
                get_global_name(E.POST_GRADE_NO,#language:VARCHAR#)  AS postGradeName,
                S.SPECIAL_PARAM AS specialParam , 
@@ -76,9 +76,9 @@
                S.PERSONAL_IT_FLAG as personalITFlag,
                S.PERSONAL_DATA_CONFIRM_BY as personalDataConfirmBy,
                CASE WHEN HR.NATIONALITY_CODE = '872' THEN
-                 '0'
+                 0
                  ELSE
-                 '1'
+                 1
                  END nationalty,
                CASE WHEN TO_CHAR(HR.DOB,'MMDD') = TO_CHAR(SYSDATE,'MMDD') THEN
                  1
@@ -2415,7 +2415,7 @@
 		WHERE SY.PERSON_ID = #PERSON_ID:VARCHAR#
 	]]>
 	</update>
-
+	
 	<update id="updatePersonalDataConfirm" parameterClass="linkMap">
 	<![CDATA[
 		UPDATE SY_USER SY SET
@@ -2425,7 +2425,7 @@
 		WHERE SY.PERSON_ID = #PERSON_ID:VARCHAR#
 	]]>
 	</update>
-
+	
 	<insert id="addviewPromise" parameterClass="linkMap">
 		<![CDATA[
 			INSERT INTO SY_LOGIN_COMMIT_INFO(NO,PERSON_ID,

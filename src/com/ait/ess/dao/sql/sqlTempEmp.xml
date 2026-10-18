@@ -10512,6 +10512,14 @@
              AR_GET_ATTEND_VALUE(TO_CHAR(TO_DATE('01'||#AR_MONTH#,'DDMMYYYY'),'YYYY/MM/DD'), 
                       TO_CHAR(ADD_MONTHS(TO_DATE('01'||#AR_MONTH#,'DDMMYYYY'),1)-1,'YYYY/MM/DD'), 
                       HR.PERSON_ID, #interCpnyID#, 'WORK_SCHEDULE_DAYS') WORK_SCHEDULE_DAYS,
+					  
+			AR_GET_ATTEND_VALUE(TO_CHAR(TO_DATE('01'||#AR_MONTH#,'DDMMYYYY'),'YYYY/MM/DD'), 
+                      TO_CHAR(ADD_MONTHS(TO_DATE('01'||#AR_MONTH#,'DDMMYYYY'),1)-1,'YYYY/MM/DD'), 
+                      HR.PERSON_ID, #interCpnyID#, 'REG_WORK_HOURS') REG_WORK_HOURS,
+					  
+			AR_GET_ATTEND_VALUE(TO_CHAR(TO_DATE('01'||#AR_MONTH#,'DDMMYYYY'),'YYYY/MM/DD'), 
+                      TO_CHAR(ADD_MONTHS(TO_DATE('01'||#AR_MONTH#,'DDMMYYYY'),1)-1,'YYYY/MM/DD'), 
+                      HR.PERSON_ID, #interCpnyID#, 'PROB_WORK_HOURS') PROB_WORK_HOURS,
                       
              AR_GET_ATTEND_VALUE(TO_CHAR(TO_DATE('01'||#AR_MONTH#,'DDMMYYYY'),'YYYY/MM/DD'), 
                       TO_CHAR(ADD_MONTHS(TO_DATE('01'||#AR_MONTH#,'DDMMYYYY'),1)-1,'YYYY/MM/DD'), 
@@ -10544,6 +10552,14 @@
              AR_GET_ATTEND_VALUE(TO_CHAR(TO_DATE('01'||#AR_MONTH#,'DDMMYYYY'),'YYYY/MM/DD'), 
                       TO_CHAR(ADD_MONTHS(TO_DATE('01'||#AR_MONTH#,'DDMMYYYY'),1)-1,'YYYY/MM/DD'), 
                       HR.PERSON_ID, #interCpnyID#, 'REG_LEAVE_PAY_DAYS')  REG_LEAVE_PAY_DAYS,
+					  
+			 AR_GET_ATTEND_VALUE(TO_CHAR(TO_DATE('01'||#AR_MONTH#,'DDMMYYYY'),'YYYY/MM/DD'), 
+                      TO_CHAR(ADD_MONTHS(TO_DATE('01'||#AR_MONTH#,'DDMMYYYY'),1)-1,'YYYY/MM/DD'), 
+                      HR.PERSON_ID, #interCpnyID#, 'PROB_UNPAID_LEAVE_DAYS')  PROB_UNPAID_LEAVE_DAYS,
+                                  
+             AR_GET_ATTEND_VALUE(TO_CHAR(TO_DATE('01'||#AR_MONTH#,'DDMMYYYY'),'YYYY/MM/DD'), 
+                      TO_CHAR(ADD_MONTHS(TO_DATE('01'||#AR_MONTH#,'DDMMYYYY'),1)-1,'YYYY/MM/DD'), 
+                      HR.PERSON_ID, #interCpnyID#, 'REG_UNPAID_LEAVE_DAYS')  REG_UNPAID_LEAVE_DAYS,
                                   
              
 			AR_GET_ATTEND_VALUE(TO_CHAR(TO_DATE('01'||#AR_MONTH#,'DDMMYYYY'),'YYYY/MM/DD'), 
@@ -10733,6 +10749,16 @@
                 AR_GET_ATTEND_VALUE(TO_CHAR(TO_DATE('01'||#AR_MONTH#,'DDMMYYYY'),'YYYY/MM/DD'), 
                       TO_CHAR(ADD_MONTHS(TO_DATE('01'||#AR_MONTH#,'DDMMYYYY'),1)-1,'YYYY/MM/DD'), 
                       HR.PERSON_ID, #interCpnyID#, 'SENIORITY') SENIORITY, 
+                
+                (CASE WHEN  AR_GET_ATTEND_VALUE(TO_CHAR(TO_DATE('01'||#AR_MONTH#,'DDMMYYYY'),'YYYY/MM/DD'), 
+                      TO_CHAR(ADD_MONTHS(TO_DATE('01'||#AR_MONTH#,'DDMMYYYY'),1)-1,'YYYY/MM/DD'), 
+                      HR.PERSON_ID, #interCpnyID#, 'BONUS_2S3G_2A_DAYS') = '1' THEN '2S3G'
+               WHEN  AR_GET_ATTEND_VALUE(TO_CHAR(TO_DATE('01'||#AR_MONTH#,'DDMMYYYY'),'YYYY/MM/DD'), 
+                      TO_CHAR(ADD_MONTHS(TO_DATE('01'||#AR_MONTH#,'DDMMYYYY'),1)-1,'YYYY/MM/DD'), 
+                      HR.PERSON_ID, #interCpnyID#, 'BONUS_2S3G_2A_DAYS') = '2' THEN '2A'
+               WHEN  AR_GET_ATTEND_VALUE(TO_CHAR(TO_DATE('01'||#AR_MONTH#,'DDMMYYYY'),'YYYY/MM/DD'), 
+                      TO_CHAR(ADD_MONTHS(TO_DATE('01'||#AR_MONTH#,'DDMMYYYY'),1)-1,'YYYY/MM/DD'), 
+                      HR.PERSON_ID, #interCpnyID#, 'BONUS_2S3G_2A_DAYS') = '3' THEN 'S2A' END) BONUS_2S3G_2A_DAYS,      
                    
                AR_GET_DETAIL_VALUE(HR.PERSON_ID, TO_CHAR(TO_DATE(#AR_MONTH#,'MMYYYY'),'YYYYMM') || '01',#interCpnyID#) DATE_1,
                AR_GET_DETAIL_VALUE(HR.PERSON_ID, TO_CHAR(TO_DATE(#AR_MONTH#,'MMYYYY'),'YYYYMM') || '02',#interCpnyID#) DATE_2,
@@ -11733,6 +11759,43 @@
 		
 		<![CDATA[
 			 ORDER BY A.EMPID
+		]]>
+	</select>
+	
+	<select id="viewVideoList" parameterClass="linkMap" resultClass="linkMap" remapResults="true"> 
+		<![CDATA[
+			SELECT *
+			FROM (
+				SELECT H.EMPID,
+					   H.PERSON_ID,
+					   H.LOCAL_NAME,
+					   H.CHINESE_PINYIN,
+					   H.ENGLISH_NAME,
+					   TO_CHAR(S.VIEW_DATE, 'DD/MM/YYYY HH24:MI') VIEW_DATE,
+					   get_dept_name(H.DEPTNO, #interLanguage:VARCHAR#) DEPARTMENT_NAME,
+					   GET_GLOBAL_NAME(H.POST_GRADE_NO,#interLanguage:VARCHAR#) POST_GRADE_NAME,
+					   NVL(GET_CODE_NAME(H.EMP_TYPE_CODE,#interLanguage:VARCHAR#), ' ') EMP_TYPE_NAME,
+					   ROW_NUMBER() OVER (PARTITION BY H.PERSON_ID ORDER BY S.VIEW_DATE ASC) AS RN
+				  FROM HR_EMPLOYEE H
+				  JOIN SY_VIDEO_VIEW S ON S.PERSON_ID = H.PERSON_ID
+				 WHERE H.PERSON_ID NOT LIKE '1111111%'
+			)
+		]]>
+		<isNotEmpty prepend="AND" property="KEY">
+			( 
+				UPPER(H.EMPID) LIKE UPPER('%'||#KEY#||'%') 
+			OR	UPPER(H.LOCAL_NAME) LIKE UPPER('%'||#KEY#||'%')
+			OR	UPPER(H.ENGLISH_NAME) LIKE UPPER('%'||#KEY#||'%')
+			)
+		</isNotEmpty>	
+		<isNotEmpty prepend="AND" property="YEAR">
+			<![CDATA[
+		   		TO_CHAR(S.VIEW_DATE, 'YYYY') = #YEAR:VARCHAR#
+             ]]>
+		</isNotEmpty>
+		<![CDATA[
+			WHERE RN = 1
+			ORDER BY VIEW_DATE ASC
 		]]>
 	</select>
 </sqlMap>

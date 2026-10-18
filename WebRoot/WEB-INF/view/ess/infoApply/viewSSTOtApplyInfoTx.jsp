@@ -3,7 +3,7 @@
 <script type="text/javascript">
 //初始
 $(document).ready(function(){
-	getDefaultOtTimeSST();
+	getDefaultOtTimeSSTOver(0);
 	//保存
 	$("#viewSSTOtApplyInfoTx_save",navTab.getCurrentPanel()).click(function(){
 		
@@ -129,21 +129,36 @@ $(document).ready(function(){
 		}
 		affirmJsonData += ']';
         
-        var shiftEndTime = $("#SHIFT_END_TIME",navTab.getCurrentPanel()).val();
+        var shiftEndTime = $("#SHIFT_END_TIME",navTab.getCurrentPanel()).val(); 
         var dateTime = new Date(shiftEndTime);
         var curentTime = new Date();
-        var HRAffirmID = '35451890';
-        if (curentTime.getTime() > dateTime.getTime()) {
+        var HRAffirmID = '35455053';
+         if (curentTime.getTime() > dateTime.getTime()) {
         	if(!affirmIDList.includes(HRAffirmID)){
          	   alertMsg.error("<spring:message code='ar.viewArOvertimeManaget_fast.Apply_closed.Ad_HR_Director.b' />");//请将裁决者信息补充完整!
                 return false;
             }
         }
+         
+        var otFromTimeHAE = $("#OT_FROM_TIME",navTab.getCurrentPanel()).val();
+ 	 	otFromTimeMinHAE = otFromTimeHAE.substring(5,3);
+ 	 	otFromTimeHourHAE = otFromTimeHAE.substring(2,0);
+ 	 	var otToTimeHAE = $("#OT_TO_TIME",navTab.getCurrentPanel()).val();
+ 	 	otToTimeMinHAE = otToTimeHAE.substring(5,3);
+ 	 	otToTimeHourHAE = otToTimeHAE.substring(2,0);
+ 	 	var HRAffirmID = '35455053';
+ 	 	var HRAffirmID1 = '35454170';
+ 	 	/* if (otToTimeHourHAE >= 20 && otToTimeMinHAE > 00) {  2025/11/12 Tuyết báo không cần duyệt đến TGĐ
+         	if(!affirmIDList.includes(HRAffirmID) || !affirmIDList.includes(HRAffirmID1) || (!affirmIDList.includes(HRAffirmID) &&!affirmIDList.includes(HRAffirmID1))){
+          	   alertMsg.error("<spring:message code='ar.viewArOvertimeManaget_fast.Apply_closed.Ad_HR_Director.b1' />");//请将裁决者信息补充完整!
+                 return false;
+             }
+         } */
 
 		var jsonData = $form.serializeArray();
 		jsonData.push({ name: 'affirmJsonData', value: affirmJsonData });
 		console.log(jsonData);
-		alertMsg.confirm("<spring:message code='hr.viewEvaluate.title.COMMIT_CONFIRM' />",//确定要提交吗？
+		alertMsg.confirm("<spring:message code='ess.infoApply.title.otConfirm' />",//确定要提交吗？
 		  	{okCall:function(){
 				$.ajax({
 					type:'POST',
@@ -159,11 +174,14 @@ $(document).ready(function(){
 	});
 });
 //获取班次结束时间
-function getDefaultOtTimeSST(){
+function getDefaultOtTimeSSTOver(flag){
 	$.ajaxSettings.global = false;
 	var APPLY_DATE = $("#APPLY_DATE",navTab.getCurrentPanel()).val().replace("/", "-").replace("/", "-");
 	APPLY_DATE = APPLY_DATE.substring(6,10) + "-" + APPLY_DATE.substring(3,5) + "-" + APPLY_DATE.substring(0,2);
-
+	if (flag == '1') {
+		$("#OT_FROM_DATE",navTab.getCurrentPanel()).val($("#APPLY_DATE",navTab.getCurrentPanel()).val());
+		$("#OT_TO_DATE",navTab.getCurrentPanel()).val($("#APPLY_DATE",navTab.getCurrentPanel()).val());
+	}
 	$.ajax({
 		type: 'POST',
 		url: '/ess/infoApply/getOtShiftTime',
@@ -527,7 +545,8 @@ function displayCarAddress(value) {
 					<tr>
 						<td width="20%" class="td_title" style="text-align:right"><!--考勤日期--><spring:message code="ess.infoApply.attendance_date"/></td>
 						    <td width="30%" class="td_type">
- 							<input type="text" id="APPLY_DATE" name="APPLY_DATE" class="Wdate"  value="${APPLY_DATE}" onClick="WdatePicker({dateFmt:'dd/MM/yyyy',lang:'en',onpicked:getDefaultOtTimeSST})"/>					    
+ 							<input type="text" id="APPLY_DATE" name="APPLY_DATE" class="Wdate"  value="${APPLY_DATE}" 
+ 							onClick="WdatePicker({dateFmt:'dd/MM/yyyy',lang:'en',onpicked: function () {getDefaultOtTimeSSTOver(1);}})"/>					    
 						</td>
 						<td width="20%" class="td_title" style="text-align:right">
 							<!--加班情况--><spring:message code="ess.infoApply.title.OTQINGKUANG"/>
@@ -551,11 +570,11 @@ function displayCarAddress(value) {
 					    	<!--时间--><spring:message code="ess.infoApply.title.time"/>
 					    </td>
 					    <td width="30%" class="td_type">
-					    	<input type="text" id="OT_FROM_DATE" name="OT_FROM_DATE" class="Wdate"  value="${APPLY_DATE}" onClick="WdatePicker({dateFmt:'dd/MM/yyyy',lang:'en',onpicked:getDefaultOtTimeSST})"/>
-							<ait:time name="OT_FROM_TIME" spacing="15" selected="17:00" onChange="getOtLengthSST(0);"/>
+					    	<input type="text" id="OT_FROM_DATE" name="OT_FROM_DATE" class="Wdate"  value="${APPLY_DATE}" onClick="WdatePicker({dateFmt:'dd/MM/yyyy',lang:'en',onpicked:getDefaultOtTimeSSTOver(0)})"/>
+							<ait:time name="OT_FROM_TIME" spacing="15" selected="17:33" onChange="getOtLengthSST(0);"/>
 							~
-							<input type="text" id="OT_TO_DATE" name="OT_TO_DATE" class="Wdate"  value="${APPLY_DATE}" onClick="WdatePicker({dateFmt:'dd/MM/yyyy',lang:'en',onpicked:getDefaultOtTimeSST})"/>
-							<ait:time name="OT_TO_TIME" spacing="15" selected="20:00" onChange="getOtLengthSST(0);"/>
+							<input type="text" id="OT_TO_DATE" name="OT_TO_DATE" class="Wdate"  value="${APPLY_DATE}" onClick="WdatePicker({dateFmt:'dd/MM/yyyy',lang:'en',onpicked:getDefaultOtTimeSSTOver(0)})"/>
+							<ait:time name="OT_TO_TIME" spacing="15" selected="19:45" onChange="getOtLengthSST(0);"/>
 						</td>
 						<td width="20%" class="td_title" style="text-align:right"><!--加班类型-->
 							<spring:message code="ess.viewApply.title.overtimeApplyType"/>
@@ -641,11 +660,11 @@ function displayCarAddress(value) {
 						</td>
 					</tr>
 					<tr>
-					    <td width="20%" class="td_title" style="text-align:right"><!--其他原因-->
+					    <td width="20%" class="td_title" style="text-align:right;color:red"><!--其他原因-->
 					    	<!--原因--><spring:message code="ess.infoApply.Reason"/>
 					    </td>
 					    <td width="80%" class="td_type" colspan="3">
-					    	<textarea style="width:500px;height:80px;resize: none;" id="APPLY_REMARK" name="APPLY_REMARK"></textarea>
+					    	<textarea placeholder="<spring:message code="ess.infoApply.title.otReason"/>" style="width:500px;height:80px;resize: none;" id="APPLY_REMARK" name="APPLY_REMARK"></textarea>
 					    </td>
 					</tr>		
 					<tr>

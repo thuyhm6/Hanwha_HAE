@@ -68,6 +68,22 @@ $(document).ready(function(){
 	    "fixedColumns":{leftColumns: 4}
 	});
 });
+function reportDowload() {
+    var deptno = $("input[name='seach_DEPTNO']",navTab.getCurrentPanel()).val();
+    var flag = $("select[name='seach_REPORT']", navTab.getCurrentPanel()).val();
+
+
+    /* if( deptno == ''){
+		alertMsg.info("<spring:message code='alert.trans.message.selectDept'/>");//请选择部门
+		return false;
+	} */
+    if( flag == '0'){
+    	alertMsg.info("<spring:message code='evs.all.title.tishi'/>");//请选择部门
+		return false;
+	}else{
+		downloadExcel('viewMonthDetailListForm', '/disc/autoExcel/exportLOtImportExcel?SQL_SEQMEAN=' + flag, '/ess/tempEmp/viewMonthDetailList');	
+	}
+  }
 </script>
 <div class="pageHeader">
 <form id="viewMonthDetailListForm" onsubmit="return navTabSearch(this);" action="/ess/tempEmp/viewMonthDetailList" method="post">
@@ -86,6 +102,18 @@ $(document).ready(function(){
 		<td>
 			<ait:deptTreeMulti id="seach_DEPTNO_Multi" name="seach_DEPTNO" limit="manager" selectedNm="${DEPTNO}" selected="${DEPTNO_Multi}"></ait:deptTreeMulti>
 		</td>
+		<td><!--日期--><spring:message code="org.title.DATE" /> </td>
+					<td>
+						<input type="text" id="seach_START_DATE" name="seach_START_DATE" class="Wdate" onClick="WdatePicker({dateFmt:'yyyy/MM/dd',lang:'en'})" value="${START_DATE}"/>~
+						<input type="text" id="seach_END_DATE" name="seach_END_DATE" class="Wdate" onClick="WdatePicker({dateFmt:'yyyy/MM/dd',lang:'en'})" value="${END_DATE}"/>
+					</td>
+					
+		<td><!-- 类型 -->Loại báo cáo</td>
+					<td>
+						<select id="REPORT" name="seach_REPORT">
+						<option value="0"  <c:if test="${REPORT eq '0'}">selected</c:if>>LỰA CHỌN</option>
+						<option value="314" <c:if test="${REPORT eq '314'}">selected</c:if>>Công tính lương</option>
+					</td>				
 	</tr>
 </table>
 </div>
@@ -97,7 +125,8 @@ $(document).ready(function(){
 		<!--<li><a class="buttonActive" id="viewMonthDetailList_Apply" href="#"><span>申请<spring:message code="display.paecc.shenqing" /></span></a></li>-->
 		<!--<li><a class="buttonActive" id="viewMonthDetailList_Save" href="#"><span>保存</span></a></li>-->
 		<li><a class="buttonActive" href="#" onclick="downloadExcel('viewMonthDetailListForm','/disc/autoExcel/exportLOtImportExcel?SQL_SEQMEAN=306','/ess/tempEmp/viewMonthDetailList')"><span><!--Excel导出--><spring:message code="ess.infoApply.EXCEL_OUT" /></span></a></li>
-		
+		<li><a class="buttonActive" href="#" onclick="downloadExcel('viewMonthDetailListForm','/disc/autoExcel/exportLOtImportExcel?SQL_SEQMEAN=367','/ess/tempEmp/viewMonthDetailList')"><span><!--Excel导出--><spring:message code="ess.infoApply.EXCEL_OUT" />Days</span></a></li>
+		<li><a class="buttonActive" href="#" onclick="reportDowload()"><span>XUẤT BÁO CÁO</span></a></li>
 		<!--<li><a class="buttonActive" href="#" onclick="downloadExcel('viewMonthDetailListForm','/disc/autoExcel/exportLOtImportExcel?SQL_SEQMEAN=295','/ess/tempEmp/viewMonthDetailList')"><span>月结Excel导出</span></a></li>-->
 	</ul>
 </div>

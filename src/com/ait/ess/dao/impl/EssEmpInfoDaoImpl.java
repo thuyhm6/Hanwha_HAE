@@ -4737,8 +4737,23 @@ public class EssEmpInfoDaoImpl extends SqlMapClientSupport implements
 	 */
 	@Override
 	public void essAddQualificationInfo(Object object) throws Exception {
-
-		this.insert("ess.empinfo.essAddQualificationInfo", object);
+		Map obj=(Map)object;
+		String seq=String.valueOf(this.insert("ess.empinfo.essAddQualificationInfo", object));
+		if (obj.get("fileName") != null && !"".equals(StringUtil.checkNull(obj.get("fileName")))) {
+			String[] fileName = StringUtil.checkNull(obj.get("fileName")).split(";");
+			String[] fileUrl = StringUtil.checkNull(obj.get("fileUrl")).split(";");
+			if (fileUrl != null && fileUrl.length > 0) {
+				for (int j=0;j<fileUrl.length ;j++) {
+					LinkedHashMap fileMap = new LinkedHashMap();
+					fileMap.put("fileName", fileName[j]);
+					fileMap.put("fileUrl", "/resources/temp/apply/applyleave/" + obj.get("adminID") + "/" + fileUrl[j]);
+					fileMap.put("APPLY_NO", obj.get("QualNo"));
+					fileMap.put("APPLY_TYPE", "hrQualification");
+					fileMap.put("CREATED_BY", obj.get("adminID"));
+					this.insert("ess.infoApplyLeave.insertEssFile",fileMap);
+				}
+			}
+		}
 	}
 
 	/**

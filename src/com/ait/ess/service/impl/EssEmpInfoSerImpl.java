@@ -7112,13 +7112,39 @@ public class EssEmpInfoSerImpl implements EssEmpInfoSer {
 			//页面提交数据
 			LinkedHashMap paramMap = ObjectBindUtil.getRequestParamData(request) ;
 			AdminBean admin = SessionUtil.getLoginUserFromSession(request) ;
+			String QualNo = this.EmpInfoDao.queryQualNo(paramMap);
+			paramMap.put("QualNo", QualNo);
 			paramMap.put("CREATED_BY", admin.getPersonId());
 			paramMap.put("PERSON_ID", admin.getPersonId());
 			paramMap.put("CREATED_IP",admin.getAdminIP());
 			paramMap.put("FILENOSSTR",request.getParameter("FILENOSSTR"));
 			int count=Integer.parseInt(request.getParameter("count"));
+			
+			String[] fileName = request.getParameterValues("fileName");
+			String[] fileUrl = request.getParameterValues("fileUrl");
+			if (!"".equals(fileName) && !"".equals(fileUrl)
+					&& fileName != null && fileUrl != null) {
+				String fileNameStr = "";
+				String fileUrlStr = "";
+				for (int i = 0; i < fileName.length; i++) {
+					if (i == 0) {
+						fileNameStr = fileName[i];
+					} else {
+						fileNameStr += ";" + fileName[i];
+					}
+				}
+				for (int i = 0; i < fileUrl.length; i++) {
+					if (i == 0) {
+						fileUrlStr = fileUrl[i];
+					} else {
+						fileUrlStr += ";" + fileUrl[i];
+					}
+				}
+				paramMap.put("fileName", fileNameStr);
+				paramMap.put("fileUrl", fileUrlStr);
+			}
 		
-				this.empInfoDao.essAddQualificationInfo(paramMap);
+				this.empInfoDao.essAddQualificationInfo(paramMap); 
 			
 			
 		} catch (Exception e) {

@@ -3775,6 +3775,8 @@
 					GET_GLOBAL_NAME(P.CV_UPDATE_STATUS,#interLanguage:VARCHAR#) CV_UPDATE_STATUS_NAME,
 					TO_CHAR(P.DOB, 'DD/MM/YYYY')  DOB,
 					P.ORIGIN,
+					P.FILE_NAME,
+					P.FILE_URL,
 					P.SEXCODE SEX_CODE,
 			        GET_GLOBAL_NAME( P.SEXCODE,#interLanguage:VARCHAR#) SEXCODE_NAME,
 			        P.NATIONALITY_CODE,
@@ -3933,7 +3935,7 @@ VALUES
 	
 	<insert id="essAddForeignLanguageInfo" parameterClass="linkMap">
 		<![CDATA[	
-			insert into hr_language_level
+			insert into HR_LANGUAGE_LEVEL_APPLY
 			  (language_no,
 			   person_id,
 			   create_date,
@@ -4048,11 +4050,6 @@ VALUES
    REG_PLACE,
    EMAIL,
    EMAIL_SECOND,
-   FILE_LOCATION,
-   FILE_ENTER,
-   FILE_OUT,
-   ARMY_OR_NOT,
-   OBSTACLE_OR_NOT,
    CREATE_DATE,
    CREATED_BY,
    CREATED_IP,
@@ -4062,7 +4059,9 @@ VALUES
    ACTIVITY,
    APPLY_TYPE,
    ESS_TYPE_CODE,
-   UPDATE_PERSON_ID
+   UPDATE_PERSON_ID,
+   FILE_URL,
+   FILE_NAME
    )
 VALUES
   (HR_PERSONAL_INFO_APPLY_SEQ.NEXTVAL,
@@ -4086,11 +4085,6 @@ VALUES
   #REG_PLACE#,
   #EMAIL#,
   #EMAIL_SECOND#,
-  #FILE_LOCATION#,
-  TO_DATE(#FILE_ENTER#,'DD/MM/YYYY'),
-  TO_DATE(#FILE_OUT#,'DD/MM/YYYY'),
-  #ARMY_OR_NOT#,
-  #OBSTACLE_OR_NOT#,
   SYSDATE,
   #PERSON_ID#,
   #CREATED_IP#,
@@ -4100,7 +4094,9 @@ VALUES
   1,
   2,
   '14013945',
-  #PERSON_ID#
+  #PERSON_ID#,
+  #fileUrl:VARCHAR#,
+  #fileName:VARCHAR#
 )				
 				  
 				  
@@ -4131,7 +4127,7 @@ VALUES
    FILE_URL,
    FILE_NAME)
 VALUES
-  (HR_QUALIFICATION_APPLY_SEQ.NEXTVAL,
+  (#QualNo:VARCHAR#,
    #PERSON_ID#,
    #QUAL_NAME#,
    TO_DATE(#DATE_OBTAINED#,'DD/MM/YYYY'),
@@ -4148,8 +4144,8 @@ VALUES
    #CREATED_IP#,
    #UPDATED_IP#,
    #APPLY_TYPE#,
-   #FILE_URL#,
-   #FILE_NAME#)
+   #FILE_URL:VARCHAR#,
+   #FILE_NAME:VARCHAR#)
 				 
 				  
 				  
@@ -5089,7 +5085,9 @@ INSERT INTO HR_FAMILY_APPLY
    UPDATE_FAMILY_NO,
    CREATED_IP,
    UPDATED_IP,
-   NOTE)
+   NOTE,
+   FILE_URL,
+   FILE_NAME)
 VALUES
   (HR_FAMILY_SEQ_APPLY.NEXTVAL,
    #UPDATED_BY#,
@@ -5099,7 +5097,7 @@ VALUES
    #GENDER#,
    PKG_DECRYPT.ENCRYPT_DES(#FAM_FAMILY_PHONE#),
    #FAM_EMAIL#,
-   #NATIONALITY#,
+   '873',
    #EMERGENCY_LIAISON_OFFICE#,
    #FAM_ADDRESS#,
    PKG_DECRYPT.ENCRYPT_DES(#FAM_PHONE#),
@@ -5114,7 +5112,9 @@ VALUES
    #UPDATE_FAMILY_NO#,
    #CREATED_IP#,
    #UPDATED_IP#,
-   #NOTE#)
+   #NOTE#,
+   #fileUrl:VARCHAR#,
+   #fileName:VARCHAR#)
 
 	  	 ]]>
 	</insert>
@@ -5138,7 +5138,9 @@ VALUES
    APPLY_TYPE,
    UPDATE_EMERGENCY_NO,  
    CREATED_IP,
-   CREATE_DATE
+   CREATE_DATE,
+   FILE_URL,
+   FILE_NAME
    )
 values
   (hr_emergency_address_apply_seq.Nextval,
@@ -5151,13 +5153,15 @@ values
    PKG_DECRYPT.ENCRYPT_DES(#EMER_CELLPHONE#),
    PKG_DECRYPT.ENCRYPT_DES(#EMER_WORK_PHONE#),
    #EMER_EMAIL:VARCHAR#,
-   #NATIONALITY:VARCHAR#,
+   '873',
    #EMER_ADDRESS:VARCHAR#,
    1,
    #APPLY_TYPE:VARCHAR#,
    #UPDATE_EMERGENCY_NO:VARCHAR#,
    #CREATED_IP:VARCHAR#,
-   sysdate
+   sysdate,
+   #fileUrl:VARCHAR#,
+   #fileName:VARCHAR#
    )
 
 	  	 ]]>
@@ -5217,8 +5221,9 @@ values
 						APPLY_TYPE,
 						UPDATE_ADDRESS_NO,
 						CREATED_IP,
-						ACTIVITY
-							 )
+						ACTIVITY,
+   						FILE_URL,
+   						FILE_NAME)
 					  VALUES(
 					  		 HR_ADDRESS_MATTERS_apply_SEQ.NEXTVAL,
 					  		 #PERSON_ID#,
@@ -5226,14 +5231,15 @@ values
 					  		
 					  		 TO_DATE(#EFFECTIVE_START_DATE#,'DD/MM/YYYY'),
 					  		 #ADDRESS_CONTENT#,
-					  		 #NATIONALITY#,
+					  		 '873',
 					  		 SYSDATE,
 					  		 #PERSON_ID#,
 					  		 #APPLY_TYPE#,
 					  		 #UPDATE_ADDRESS_NO#,
 					  		 #CREATED_IP#,
-					         1
-					  		)
+					         1,
+   							#fileUrl:VARCHAR#,
+   							#fileName:VARCHAR#)
 	  	 ]]>
 	</insert>
 	
@@ -9684,6 +9690,8 @@ VALUES
    CONTACT_PHONE,
    EXT,
    OBSTACLE_OR_NOT,
+   FILE_NAME,
+   FILE_URL,
    ARMY_OR_NOT,
    OLD_DEPARTMENT,
    ESS_TYPE_CODE,

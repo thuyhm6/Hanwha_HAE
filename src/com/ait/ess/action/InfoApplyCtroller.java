@@ -741,6 +741,12 @@ public class InfoApplyCtroller {
 			if (time.equals("17:45")) {
 				timeStr = timeStr + "'CODENO':'17:33','CODENAME':'17:33'},{";
 			}
+			if (time.equals("18:45")) {
+				timeStr = timeStr + "'CODENO':'18:33','CODENAME':'18:33'},{";
+			}
+			if (time.equals("19:15")) {
+				timeStr = timeStr + "'CODENO':'19:03','CODENAME':'19:03'},{";
+			}
 			if (time.equals("05:00")) {
 				timeStr = timeStr + "'CODENO':'04:58','CODENAME':'04:58'},{";
 			}
@@ -820,6 +826,12 @@ public class InfoApplyCtroller {
 			}
 			if (time.equals("17:45")) {
 				timeStr = timeStr + "'CODENO':'17:33','CODENAME':'17:33'},{";
+			}
+			if (time.equals("18:45")) {
+				timeStr = timeStr + "'CODENO':'18:33','CODENAME':'18:33'},{";
+			}
+			if (time.equals("19:15")) {
+				timeStr = timeStr + "'CODENO':'19:03','CODENAME':'19:03'},{";
 			}
 			if (time.equals("05:00")) {
 				timeStr = timeStr + "'CODENO':'04:58','CODENAME':'04:58'},{";
@@ -902,6 +914,12 @@ public class InfoApplyCtroller {
 			}
 			if (time.equals("17:45")) {
 				timeStr = timeStr + "'CODENO':'17:33','CODENAME':'17:33'},{";
+			}
+			if (time.equals("18:45")) {
+				timeStr = timeStr + "'CODENO':'18:33','CODENAME':'18:33'},{";
+			}
+			if (time.equals("19:15")) {
+				timeStr = timeStr + "'CODENO':'19:03','CODENAME':'19:03'},{";
 			}
 			if (time.equals("05:00")) {
 				timeStr = timeStr + "'CODENO':'04:58','CODENAME':'04:58'},{";
@@ -1446,9 +1464,7 @@ public class InfoApplyCtroller {
 			map.put("statusCode", "300");
 		}
 		try{
-			//只同步本次涉及的申请，避免把其他历史待发送数据一并同步
-			Object applyNos = request.getAttribute("APPLY_NOS");
-			mailSendApprovalManager.sendAffirmInfoEmailApproval(request, applyNos == null ? null : applyNos.toString());
+			mailSendApprovalManager.sendAffirmInfoEmailApproval(request);
 		}catch(Exception e){
 			e.printStackTrace();
 		}
@@ -4097,9 +4113,7 @@ public class InfoApplyCtroller {
 			map.put("statusCode", "300");
 		}
 		try{
-			//只同步本次涉及的申请，避免把其他历史待发送数据一并同步
-			Object applyNos = request.getAttribute("APPLY_NOS");
-			mailSendApprovalManager.sendAffirmInfoEmailApproval(request, applyNos == null ? null : applyNos.toString());
+			mailSendApprovalManager.sendAffirmInfoEmailApproval(request);
 		}catch(Exception e){
 			e.printStackTrace();
 		}
@@ -4776,9 +4790,7 @@ public class InfoApplyCtroller {
 			map.put("statusCode", "300");
 		}
 		try{
-			//只同步本次涉及的申请，避免把其他历史待发送数据一并同步
-			Object applyNos = request.getAttribute("APPLY_NOS");
-			mailSendApprovalManager.sendAffirmInfoEmailApproval(request, applyNos == null ? null : applyNos.toString());
+			mailSendApprovalManager.sendAffirmInfoEmailApproval(request);
 		}catch(Exception e){
 			e.printStackTrace();
 		}
@@ -4805,9 +4817,7 @@ public class InfoApplyCtroller {
 			map.put("statusCode", "300");
 		}
 		try{
-			//只同步本次涉及的申请，避免把其他历史待发送数据一并同步
-			Object applyNos = request.getAttribute("APPLY_NOS");
-			mailSendApprovalManager.sendAffirmInfoEmailApproval(request, applyNos == null ? null : applyNos.toString());
+			mailSendApprovalManager.sendAffirmInfoEmailApproval(request);
 		}catch(Exception e){
 			e.printStackTrace();
 		}
@@ -5263,9 +5273,7 @@ public class InfoApplyCtroller {
 		}
 		try{
 			mailSendApprovalManager.cancelMailApprovaledInfo(request,"only");
-			//只同步本次审批涉及的申请，避免把其他历史待发送数据一并同步
-			Object applyNos = request.getAttribute("APPLY_NOS");
-			mailSendApprovalManager.sendAffirmInfoEmailApproval(request, applyNos == null ? null : applyNos.toString());
+			mailSendApprovalManager.sendAffirmInfoEmailApproval(request);
 		}catch(Exception e){
 			e.printStackTrace();
 		}
@@ -5328,9 +5336,7 @@ public class InfoApplyCtroller {
 		}
 		try{
 			mailSendApprovalManager.cancelMailApprovaledInfo(request,"single");
-			//只同步本次审批涉及的申请，避免把其他历史待发送数据一并同步
-			Object applyNos = request.getAttribute("APPLY_NOS");
-			mailSendApprovalManager.sendAffirmInfoEmailApproval(request, applyNos == null ? null : applyNos.toString());
+			mailSendApprovalManager.sendAffirmInfoEmailApproval(request);
 		}catch(Exception e){
 			e.printStackTrace();
 		}
@@ -5368,9 +5374,7 @@ public class InfoApplyCtroller {
 		}
 		try{
 			mailSendApprovalManager.cancelMailApprovaledInfo(request,"single");
-			//只同步本次审批涉及的申请，避免把其他历史待发送数据一并同步
-			Object applyNos = request.getAttribute("APPLY_NOS");
-			mailSendApprovalManager.sendAffirmInfoEmailApproval(request, applyNos == null ? null : applyNos.toString());
+			mailSendApprovalManager.sendAffirmInfoEmailApproval(request);
 		}catch(Exception e){
 			e.printStackTrace();
 		}
@@ -5408,9 +5412,7 @@ public class InfoApplyCtroller {
 		}
 		try{
 			mailSendApprovalManager.cancelMailApprovaledInfo(request,"batch");
-			//只同步本次审批涉及的申请，避免把其他历史待发送数据一并同步
-			Object applyNos = request.getAttribute("APPLY_NOS");
-			mailSendApprovalManager.sendAffirmInfoEmailApproval(request, applyNos == null ? null : applyNos.toString());
+			mailSendApprovalManager.sendAffirmInfoEmailApproval(request);
 		}catch(Exception e){
 			e.printStackTrace();
 		}
@@ -5800,9 +5802,7 @@ public class InfoApplyCtroller {
 			map.put("statusCode", "300");
 		}
 		try{
-			//只同步本次涉及的申请，避免把其他历史待发送数据一并同步
-			Object applyNos = request.getAttribute("APPLY_NOS");
-			mailSendApprovalManager.sendAffirmInfoEmailApproval(request, applyNos == null ? null : applyNos.toString());
+			mailSendApprovalManager.sendAffirmInfoEmailApproval(request);
 		}catch(Exception e){
 			e.printStackTrace();
 		}
@@ -5836,9 +5836,7 @@ public class InfoApplyCtroller {
 			map.put("statusCode", "300");
 		}
 		try{
-			//只同步本次涉及的申请，避免把其他历史待发送数据一并同步
-			Object applyNos = request.getAttribute("APPLY_NOS");
-			mailSendApprovalManager.sendAffirmInfoEmailApproval(request, applyNos == null ? null : applyNos.toString());
+			mailSendApprovalManager.sendAffirmInfoEmailApproval(request);
 		}catch(Exception e){
 			e.printStackTrace();
 		}
@@ -5872,9 +5870,7 @@ public class InfoApplyCtroller {
 			map.put("statusCode", "300");
 		}
 		try{
-			//只同步本次涉及的申请，避免把其他历史待发送数据一并同步
-			Object applyNos = request.getAttribute("APPLY_NOS");
-			mailSendApprovalManager.sendAffirmInfoEmailApproval(request, applyNos == null ? null : applyNos.toString());
+			mailSendApprovalManager.sendAffirmInfoEmailApproval(request);
 		}catch(Exception e){
 			e.printStackTrace();
 		}
@@ -6325,5 +6321,15 @@ public class InfoApplyCtroller {
 		
 		return new ModelAndView("/ess/infoApply/viewAbnormalDetailInfo",
 				modelMap);
+	}
+	
+	@SuppressWarnings("unchecked")
+	@RequestMapping(value = "/getDataList")
+	@ResponseBody
+	public Map getDataList(HttpServletRequest request, HttpServletResponse response) throws Exception {
+		Map<String, Object> map = new HashMap<String, Object>();
+		List viewDataList = this.infoApplySer.getOtTempList(request, "getLeaveList");
+		map.put("viewDataList", viewDataList);
+		return map;
 	}
 }

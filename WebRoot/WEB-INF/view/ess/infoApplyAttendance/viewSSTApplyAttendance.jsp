@@ -50,6 +50,10 @@ $(document).ready(function(){
 		   		return false;
 			}
 		}
+		if(applyTypeCode == '124851'){
+				alertMsg.error('<spring:message code="ga.affirmApplyGeneralAffairs.businesscancel" />');//个人婚假最多5天!
+		   		return false;
+		}
         if(applyTypeCode == '27'){
 			
 			if(APPLY_LENGTH_HOUR > 180){
@@ -64,12 +68,12 @@ $(document).ready(function(){
 		   		return false;
 			}
 		}
-		if(applyTypeCode == '16415'){
+		/* if(applyTypeCode == '16415'){
 			if(APPLY_LENGTH_HOUR < 1){
 				alertMsg.error('<spring:message code="ar.viewApplyAttenanceManagentInfoList.FANGJIAZUIXIAOYITIAN.b" />');//有薪丧假最多5天!
 		   		return false;
 			}
-		}
+		} */
 		if(applyTypeCode == '80000229'){
 			
 			if(APPLY_LENGTH_HOUR > 1){
@@ -86,6 +90,18 @@ $(document).ready(function(){
 			var epsilon = 1e-10;			
 			if(Math.abs(APPLY_LENGTH_HOUR % 0.5) > epsilon){
 				alertMsg.error('<spring:message code="ar.viewApplyAttenanceManagentInfoList.FANGJIAZUIXIAOBANTIAN.b" />');//休假最小指是半天
+		   		return false;
+			}
+		}
+		
+		if(applyTypeCode =='90000813') {
+			var vacShengyu  = parseFloat($("#VAC_SHENGYU",navTab.getCurrentPanel()).val());
+			if(vacShengyu != 0) {
+				alertMsg.error('<spring:message code="ar.viewApplyAttenanceManagentInfoList.TIAOXIUSHISHUBUZU.b"/>');
+				return false;
+			}
+			if(APPLY_LENGTH_HOUR > 3){
+				alertMsg.error('<spring:message code="ar.viewApplyAttenanceManagentInfoList.TIAOXIUSHISHUBUZU.HAE.b" />');//有薪丧假最多5天!
 		   		return false;
 			}
 		}
@@ -364,6 +380,9 @@ function callength(){
 						lengthText += length + " <spring:message code='ar.viewitemparameter.title.dayofunit' /> ";//天
 					}
 					var length2 = data.result[0].LEAVE_LENGTH % data.result[0].DAY_HOUR ;
+					if (applyTypeCode=='90000803') {
+						length2 = 0;
+					}
 					//Để tránh lỗi xấp xỉ, bạn có thể sử dụng một khoảng giá trị rất nhỏ (epsilon) để kiểm tra.
 					var epsilon = 1e-10;
 					if(Math.abs(length2) > epsilon){
@@ -683,6 +702,7 @@ function getMultipleBirths(obj,flag){
 											<!--移年年假数 --><spring:message code="ar.viewVacEmpList.YINIANNIANJIA.b" />:${empVacInfo.LAST_YEAR_VAC }/&nbsp;
 											<!--特殊年假数 --><spring:message code="ar.viewVacEmpList.TESHUNIANJIA.b" />:${empVacInfo.ADD_VAC }/&nbsp;
 											<!--已使用天数--> <spring:message code="ar.viewArAdjustRest.title.DAYSUSEED" />:${empVacInfo.USE_VAC}/&nbsp;
+											<!--已使用天数--> <spring:message code="ar.viewApplyAttenanceManagentInfoList.TIAOXIUSHISHUBUZU.HAE.b1" />:${empVacInfo.VAC_YN}/&nbsp;
 											<!--剩余天数 --> <spring:message code="ar.viewArAdjustRest.title.shengyutianshu" />:${empVacInfo.TOT_VAC_CNT - empVacInfo.USE_VAC}
 											<input type="hidden" id="VAC_SHENGYU" value="${empVacInfo.TOT_VAC_CNT - empVacInfo.USE_VAC}"> 
 									   	</div>
@@ -724,12 +744,15 @@ function getMultipleBirths(obj,flag){
 										</select>&nbsp;:
 										<select id="fromTime_fen" name="fromTime_fen" onchange="composeLeaveTime();">
 											<option value="00">00</option>
+											<option value="03">03</option>
 											<option value="10">10</option>
 											<option value="20">20</option>
 											<option value="30">30</option>
+											<option value="33">33</option>
 											<option value="40">40</option>
 											<option value="45" selected="selected">45</option>
 											<option value="50">50</option>
+											<option value="58">58</option>
 										</select>
 									</td>
 									
@@ -769,6 +792,7 @@ function getMultipleBirths(obj,flag){
 										</select>&nbsp;:
 										<select id="toTime_fen" name="toTime_fen" onchange="composeLeaveTime();">
 											<option value="00">00</option>
+											<option value="03">03</option>
 											<option value="10">10</option>
 											<option value="20">20</option>
 											<option value="30">30</option>

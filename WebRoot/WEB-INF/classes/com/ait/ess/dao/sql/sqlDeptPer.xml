@@ -5330,8 +5330,16 @@ AMR.AR_DATE_STR BETWEEN #STIME# AND #ETIME#
 	       H.PERSON_ID,
 	       CASE WHEN H.ENGLISH_NAME IS NULL THEN
 	       CONVERTTOUNSIGN(H.LOCAL_NAME) ELSE H.ENGLISH_NAME END ENGLISH_NAME,
-           GET_DEPT_NAME (GET_DEPT_NO_BY_LEVEL(H.DEPTNO, H.CPNY_ID, '2'),#interLanguage:VARCHAR#) TEAM,
-           replace(GET_DEPT_NAME(GET_DEPT_NO_BY_LEVEL(H.DEPTNO, H.CPNY_ID, '2'),#interLanguage:VARCHAR#),'Team','')TEAM1,
+	       (CASE WHEN GET_DEPT_NO_BY_LEVEL(H.DEPTNO, H.CPNY_ID, '3') = 'D11BV501' THEN get_global_name('125241',#interLanguage:VARCHAR#)
+       			WHEN GET_DEPT_NO_BY_LEVEL(H.DEPTNO, H.CPNY_ID, '3') = 'D11BV900' THEN get_global_name('125242',#interLanguage:VARCHAR#)
+        		WHEN GET_DEPT_NO_BY_LEVEL(H.DEPTNO, H.CPNY_ID, '4') = 'D11BV611' THEN get_global_name('219957',#interLanguage:VARCHAR#)
+        		WHEN GET_DEPT_NO_BY_LEVEL(H.DEPTNO, H.CPNY_ID, '4') = 'D11BV612' THEN get_global_name('90000800',#interLanguage:VARCHAR#) ELSE 
+       		GET_DEPT_NAME(GET_DEPT_NO_BY_LEVEL(H.DEPTNO, H.CPNY_ID, '2'),#interLanguage:VARCHAR#) end ) TEAM,
+       		(CASE WHEN GET_DEPT_NO_BY_LEVEL(H.DEPTNO, H.CPNY_ID, '3') = 'D11BV501' THEN replace(get_global_name('125241',#interLanguage:VARCHAR#),'Team','')
+       			WHEN GET_DEPT_NO_BY_LEVEL(H.DEPTNO, H.CPNY_ID, '3') = 'D11BV900' THEN replace(get_global_name('125242',#interLanguage:VARCHAR#),'Team','')
+        		WHEN GET_DEPT_NO_BY_LEVEL(H.DEPTNO, H.CPNY_ID, '4') = 'D11BV611' THEN replace(get_global_name('219957',#interLanguage:VARCHAR#),'Team','')
+        		WHEN GET_DEPT_NO_BY_LEVEL(H.DEPTNO, H.CPNY_ID, '4') = 'D11BV612' THEN replace(get_global_name('90000800',#interLanguage:VARCHAR#),'Team','') ELSE 
+       		replace(GET_DEPT_NAME(GET_DEPT_NO_BY_LEVEL(H.DEPTNO, H.CPNY_ID, '2'),#interLanguage:VARCHAR#),'Team','') end ) TEAM1,
            GET_DEPT_NAME (GET_DEPT_NO_BY_LEVEL(H.DEPTNO, H.CPNY_ID, '3'),#interLanguage:VARCHAR#) PART,
            GET_DEPT_NAME (GET_DEPT_NO_BY_LEVEL(H.DEPTNO, H.CPNY_ID, '4'),#interLanguage:VARCHAR#) DEPT,
            GET_GLOBAL_NAME(H.POST_GRADE_NO,#interLanguage:VARCHAR#) POSITION,
@@ -5377,6 +5385,7 @@ AMR.AR_DATE_STR BETWEEN #STIME# AND #ETIME#
 	       HP.PROFILE_NUMBER,
 	       GET_GLOBAL_NAME(H.WORK_SHIFT, #interLanguage:VARCHAR#) WORK_SHIFT_NAME,
 	       H.WORK_AS,
+	       H.COST_CENTER,
 	       GET_GLOBAL_NAME(H.WORK_AS, #interLanguage:VARCHAR#) WORK_AS_NAME,
 	       H.PROMOTION_DAY,
 	       get_local_name_personid (CASE WHEN D.MANAGER_EMP_ID = H.PERSON_ID THEN (SELECT HRD.MANAGER_EMP_ID FROM HR_DEPARTMENT HRD WHERE HRD.DEPTNO=D.PARENT_DEPT_NO)ELSE D.MANAGER_EMP_ID END
@@ -5436,6 +5445,7 @@ AMR.AR_DATE_STR BETWEEN #STIME# AND #ETIME#
 	 	            ) 
 	    ]]>
 		</isNotEmpty>
+		<isEmpty property="AT_THE_DATE">
 		<isNotEmpty prepend="" property="EMP_OFFICE">
 			<isEmpty property="DATE_FROM_STARTED">
 				<isEmpty property="DATE_TO_STARTED">
@@ -5468,11 +5478,22 @@ AMR.AR_DATE_STR BETWEEN #STIME# AND #ETIME#
 						   AND EL.LEAVE_TYPE_CODE = '80000226') < NVL(#DATE_TO_STARTED#,'2990/01/01') 
 				]]>
 			</isEqual>
+			<isEqual prepend="" property="EMP_OFFICE" compareValue="123451">
+				<![CDATA[
+					AND (SELECT MAX(TO_CHAR(EL.LEAVE_FROM_TIME, 'YYYY/MM/DD'))
+						  FROM ESS_LEAVE_APPLY_TB EL
+						 WHERE EL.PERSON_ID = H.PERSON_ID
+						   AND EL.ACTIVITY = '1'
+						   AND EL.CONFIRM_FLAG = '1'
+						   AND EL.LEAVE_TYPE_CODE = '90000830') < NVL(#DATE_TO_STARTED#,'2990/01/01') 
+				]]>
+			</isEqual>
 			<isEqual prepend="" property="EMP_OFFICE" compareValue="15119">
 				<isNotEmpty property="DATE_TO_STARTED">
 					<![CDATA[
 				 	   AND TO_CHAR(H.DATE_STARTED, 'YYYY/MM/DD') <= NVL(#DATE_TO_STARTED#,'3000/01/01')
-				 	   AND (H.DATE_LEFT IS NULL OR TO_CHAR(H.DATE_LEFT, 'YYYY/MM/DD') >= NVL(#DATE_FROM_STARTED#,'1900/01/01'))
+				 	   AND (H.DATE_LEFT IS NULL OR TO_CHAR(H.DATE_LEFT, 'YYYY/MM/DD') > NVL(#DATE_FROM_STARTED#,'1900/01/01'))
+				 	   AND H.EMP_OFFICE NOT IN ('123451','123450')
 				 	   
 				    ]]>
 	    		</isNotEmpty>
@@ -5480,12 +5501,29 @@ AMR.AR_DATE_STR BETWEEN #STIME# AND #ETIME#
 					<isEmpty property="DATE_TO_STARTED">
 						<![CDATA[
 					 	   AND (H.DATE_LEFT IS NULL OR TO_CHAR(H.DATE_LEFT, 'YYYY/MM/DD') <= NVL(#DATE_FROM_STARTED#,'1990/01/01'))
+					 	   AND H.EMP_OFFICE NOT IN ('123451','123450')
 					    ]]>
 	    			</isEmpty>
 	    		</isNotEmpty>
 	    		
 	    	</isEqual>
 	    	
+		</isNotEmpty>
+		</isEmpty>
+		<isNotEmpty prepend="AND" property="AT_THE_DATE">
+		<![CDATA[
+	 	  (h.date_started <= TO_DATE(#AT_THE_DATE#, 'YYYY/MM/DD')
+		    AND (
+		        h.date_left IS NULL 
+		        OR h.date_left > TO_DATE(#AT_THE_DATE#, 'YYYY/MM/DD')
+		    )
+		    AND NOT (
+		        h.temporary_leave_start IS NOT NULL 
+		        AND h.temporary_leave_end IS NOT NULL
+		        AND TO_DATE(#AT_THE_DATE#, 'YYYY/MM/DD') BETWEEN h.temporary_leave_start AND h.temporary_leave_end
+		    )
+		    )
+	    ]]>
 		</isNotEmpty>
 		<isNotEmpty prepend="AND" property="COMPANY_NAME">
 		<![CDATA[
@@ -5551,7 +5589,7 @@ AMR.AR_DATE_STR BETWEEN #STIME# AND #ETIME#
 	    ]]>
 		</isNotEmpty>
 		<![CDATA[
-	 	  ORDER BY NOTEE, HP.NATIONALITY_CODE, H.EMPID ASC
+	 	  ORDER BY HP.NATIONALITY_CODE, H.EMPID ASC
 	    ]]>
 	</select>
 	
@@ -9289,6 +9327,7 @@ CASE
 			       ESS.APPLY_LENGTH QUANTITY,
 			       GET_GLOBAL_NAME(ESS.AFFIRM_FLAG, #interLanguage#) AFFIRM_FLAG,
 			       AR.MENT_VAC,
+			       PKG_VAC_MANAGE.GET_USE_VAC(AR.VAC_ID, AR.CPNY_ID, AR.PERSON_ID, 'ANUAL') VAC_CNT,
 			       PKG_VAC_MANAGE.GET_USE_VAC(AR.VAC_ID, AR.CPNY_ID, AR.PERSON_ID, 'CONFIRM') USE_VAC,
            		   PKG_VAC_MANAGE.GET_USE_VAC(AR.VAC_ID, AR.CPNY_ID, AR.PERSON_ID, 'AFFIRM') AFFIRM_USE_VAC			       
 			  FROM ESS_LEAVE_APPLY_TB ESS,

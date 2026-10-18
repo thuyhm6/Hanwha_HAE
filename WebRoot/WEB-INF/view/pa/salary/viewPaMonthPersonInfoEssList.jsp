@@ -135,7 +135,7 @@ $(function() {
 				</td>
 				<td style="font-size: 20px; text-align: center;"
 					td_title" width="40%">
-					PHIẾU LƯƠNG<br></br>${personInfo.PAY_DATE}</td>
+					<br><spring:message code="ess.empInfo.pay_roll"  /></br>${personInfo.PAY_DATE}</td>
 				<td width="25%"></td>
 			</tr>
 		</table>
@@ -170,7 +170,8 @@ $(function() {
 				<td class="td_type" style="text-align: center;">${personInfo.EMP_OFFICE_NAME}</td>
 			</tr>
 		</table>
-		<c:if test="${PAY_SCHEDULE_NO eq '136' || PAY_SCHEDULE_NO eq '151' || PAY_SCHEDULE_NO eq '163' || PAY_SCHEDULE_NO eq '179'}">
+		<c:if test="${PAY_SCHEDULE_NO eq '136' || PAY_SCHEDULE_NO eq '151' || PAY_SCHEDULE_NO eq '163' || PAY_SCHEDULE_NO eq '179' || PAY_SCHEDULE_NO eq '192' ||  PAY_SCHEDULE_NO eq '205'
+		 ||  PAY_SCHEDULE_NO eq '218'}">
 		<br> 
 		<h2 class="thisPageStyle_pa0131">
 			<!-- style="background-image: url('/resources/css/dwzUI/themes/partner/images/li_prent.jpg'); background-repeat: no-repeat" -->
@@ -218,28 +219,35 @@ $(function() {
 		<table class="user_table" width="100%" >
 				<tr>
 					<td class="td_type" width="30%" style="text-align: center;font-weight: bold;" colspan="2"><!--项目--><spring:message code="ess.empInfo.project" /></td>
-					<c:if test="${PAY_SCHEDULE_NO eq '163' || PAY_SCHEDULE_NO eq '179'}">
+					<c:if test="${personInfo.NATIONALITY_CODE ne '872'}">
+					<c:if test="${PAY_SCHEDULE_NO eq '163' || PAY_SCHEDULE_NO eq '179' || PAY_SCHEDULE_NO eq '192' ||  PAY_SCHEDULE_NO eq '205'
+					 ||  PAY_SCHEDULE_NO eq '218'}">
 						<td class="td_type" width="25%" style="text-align: center" > Số ngày được tính thưởng Tết trong năm </td>
 						<td class="td_type" width="25%" style="text-align: center" > Số ngày tiêu chuẩn trong năm </td>
 					</c:if>
-					<c:if test="${PAY_SCHEDULE_NO ne '163' && PAY_SCHEDULE_NO ne '179'}">
+					<c:if test="${PAY_SCHEDULE_NO ne '163' && PAY_SCHEDULE_NO ne '179' && PAY_SCHEDULE_NO ne '192' &&  PAY_SCHEDULE_NO ne '205'
+					 &&  PAY_SCHEDULE_NO ne '218'}">
 						<td class="td_type" width="25%" style="text-align: center" > Số tháng được tính thưởng Tết trong năm </td>
+					</c:if>
 					</c:if>
 					<td class="td_type" width="20%" style="text-align: center"><!--金额--><spring:message code="ess.empInfo.amount_of_money" /></td>
 				</tr>
 				<tr>
-					<td class="td_title" width="30%" colspan="2" style="text-align: center">Thưởng Tết (1)</td>
-					<c:forEach items="${payStubList}" var="item" varStatus="i">
-						<c:if test="${item.ITEM_NO eq 500001}">
-						<td class="td_type" width="25%" style="text-align: right" >${item.ITEM_VALUE}</td>
-						</c:if>
-					</c:forEach>
-					<c:if test="${PAY_SCHEDULE_NO eq '163' || PAY_SCHEDULE_NO eq '179'}">
+					<td class="td_title" width="30%" colspan="2" style="text-align: center"><!-- Thưởng Tết --><spring:message code="pa.insurance.title.nianzhongjiangchunjieweiwenjin" /> (1)</td>
+					<c:if test="${personInfo.NATIONALITY_CODE ne '872'}">
 						<c:forEach items="${payStubList}" var="item" varStatus="i">
-							<c:if test="${item.ITEM_NO eq 500002}">
+							<c:if test="${item.ITEM_NO eq 500001}">
 							<td class="td_type" width="25%" style="text-align: right" >${item.ITEM_VALUE}</td>
 							</c:if>
 						</c:forEach>
+						<c:if test="${PAY_SCHEDULE_NO eq '163' || PAY_SCHEDULE_NO eq '179' || PAY_SCHEDULE_NO eq '192' ||  PAY_SCHEDULE_NO eq '205'
+						||  PAY_SCHEDULE_NO eq '218'}">
+							<c:forEach items="${payStubList}" var="item" varStatus="i">
+								<c:if test="${item.ITEM_NO eq 500002}">
+								<td class="td_type" width="25%" style="text-align: right" >${item.ITEM_VALUE}</td>
+								</c:if>
+							</c:forEach>
+						</c:if>
 					</c:if>
 					<c:forEach items="${payStubList}" var="item" varStatus="i">
 						<c:if test="${item.ITEM_NO eq 570049}">
@@ -247,6 +255,7 @@ $(function() {
 						</c:if>
 					</c:forEach>
 				</tr>
+				<c:if test="${personInfo.NATIONALITY_CODE ne '872'}">
 				<tr>
 					<td class="td_title" width="70%" colspan="4" style="text-align: center">Thưởng Tết (2)</td>
 					<td class="td_type" width="30%" style="text-align: right" width="25%">500,000</td>
@@ -274,12 +283,13 @@ $(function() {
 						</c:if>
 					</c:forEach>
 				</tr>
-				
+				</c:if>
 			</table>
 			<br>
 			
 		</c:if>
-		<c:if test="${PAY_SCHEDULE_NO ne '136' && PAY_SCHEDULE_NO ne '151' && PAY_SCHEDULE_NO ne '163' && PAY_SCHEDULE_NO ne '179'}">
+		<c:if test="${PAY_SCHEDULE_NO ne '136' && PAY_SCHEDULE_NO ne '151' && PAY_SCHEDULE_NO ne '163' && PAY_SCHEDULE_NO ne '179' && PAY_SCHEDULE_NO ne '192' &&  PAY_SCHEDULE_NO ne '205'
+		 &&  PAY_SCHEDULE_NO ne '218'}">
 		<c:if test="${LoginUser.cpnyId eq 'HAE'}">
 			<br>
 			<h2 class="thisPageStyle_pa0131">
@@ -454,7 +464,7 @@ $(function() {
 						<c:forEach items="${payStubList}" var="item" varStatus="i">
 						<c:if test="${item.ITEM_NO eq 500002}">
 						<td class="td_type" width="15%" style="text-align: center" width="25%">${item.ITEM_VALUE} <spring:message code="ar.viewsummaryparameteritem.title.day" /></td>
-						<td class="td_type" width="25%" style="text-align: center" width="25%">${item.ITEM_VALUE * 8} <spring:message code="ar.viewsummaryparameteritem.title.hour" /></td>
+						<td class="td_type" width="25%" style="text-align: center" width="25%">${personInfo.WORK_SCHEDULE_HOURS} <spring:message code="ar.viewsummaryparameteritem.title.hour" /></td>
 						</c:if>
 						</c:forEach>
 				</tr>
@@ -466,7 +476,7 @@ $(function() {
 				<tr>
 					<td class="td_type" style="text-align: center;font-weight: bold;"width="10%">A</td>
 					<td class="td_type" style="text-align: left;font-weight: bold;"width="50%"><spring:message code="ess.title.HUIZONGGONGSHI" /></td>
-					<td class="td_type" style="text-align: right;font-weight: bold;" width="15%">${personInfo.PROBATION_DAYS*8 + personInfo.REGULAR_DAYS*8}</td>
+					<td class="td_type" style="text-align: right;font-weight: bold;" width="15%">${personInfo.PROBATION_HOURS + personInfo.REGULAR_HOURS}</td>
 					<td class="td_type" style="text-align: right;font-weight: bold;" width="25%"><fmt:formatNumber value="${personInfo.BASIC_SALARY}" pattern="#,##0" /></td>
 				</tr>
 			</table>
@@ -558,7 +568,7 @@ $(function() {
 					<td class="td_type" style="text-align: right;font-weight: bold;"width="25%"><c:set value="${0}" var="countAl23" /> <c:forEach
 							items="${payStubList}" var="item" varStatus="i">
 							<c:if test="${item.ITEM_TYPE eq 2 && (item.ITEM_NO eq 570001 || item.ITEM_NO eq 570003 || item.ITEM_NO eq 90000484 || item.ITEM_NO eq 90000516 
-							|| item.ITEM_NO eq 570005 || item.ITEM_NO eq 570096 || item.ITEM_NO eq 570008 || item.ITEM_NO eq 540094 || item.ITEM_NO eq 540014
+							|| item.ITEM_NO eq 570005 || item.ITEM_NO eq 570096 || item.ITEM_NO eq 570008 || item.ITEM_NO eq 90000791 || item.ITEM_NO eq 90000798 || item.ITEM_NO eq 540014
 							|| item.ITEM_NO eq 570097 || item.ITEM_NO eq 570095 || item.ITEM_NO eq 570100 || item.ITEM_NO eq 90000477 || item.ITEM_NO eq 90000539
 							|| item.ITEM_NO eq 90000546|| item.ITEM_NO eq 90000552 || item.ITEM_NO eq 570004)}">
 								<c:set value="${item.ITEM_VALUE+countAl23}" var="countAl23" />
@@ -568,7 +578,7 @@ $(function() {
 				<c:set var="A" value="${0}" />
 				<c:forEach items="${payStubList}" var="item" varStatus="i">
 					<c:if test="${item.ITEM_TYPE eq 2 && (item.ITEM_NO eq 570001 || item.ITEM_NO eq 570003 || item.ITEM_NO eq 90000484 || item.ITEM_NO eq 90000516 
-							|| item.ITEM_NO eq 570005 || item.ITEM_NO eq 570096 || item.ITEM_NO eq 570008 || item.ITEM_NO eq 540094 || item.ITEM_NO eq 540014
+							|| item.ITEM_NO eq 570005 || item.ITEM_NO eq 570096 || item.ITEM_NO eq 570008 || item.ITEM_NO eq 90000791 || item.ITEM_NO eq 90000798 || item.ITEM_NO eq 540014
 							|| item.ITEM_NO eq 570097 || item.ITEM_NO eq 570095 || item.ITEM_NO eq 570100 || item.ITEM_NO eq 90000477 || item.ITEM_NO eq 90000539
 							|| item.ITEM_NO eq 90000546|| item.ITEM_NO eq 90000552 || item.ITEM_NO eq 570004)}">
 						<tr>

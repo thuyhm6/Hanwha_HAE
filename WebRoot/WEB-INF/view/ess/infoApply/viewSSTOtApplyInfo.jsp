@@ -145,17 +145,32 @@ $(document).ready(function(){
         var shiftEndTime = $("#SHIFT_END_TIME",navTab.getCurrentPanel()).val();
         var dateTime = new Date(shiftEndTime);
         var curentTime = new Date();
-        var HRAffirmID = '35451890';
+        var HRAffirmID = '35455053';
         if (curentTime.getTime() > dateTime.getTime()) {
         	if(!affirmIDList.includes(HRAffirmID)){
          	   alertMsg.error("<spring:message code='ar.viewArOvertimeManaget_fast.Apply_closed.Ad_HR_Director.b' />");//请将裁决者信息补充完整!
                 return false;
             }
         }
+        
+        var otFromTimeHAE = $("#OT_FROM_TIME",navTab.getCurrentPanel()).val();
+	 	otFromTimeMinHAE = otFromTimeHAE.substring(5,3);
+	 	otFromTimeHourHAE = otFromTimeHAE.substring(2,0);
+	 	var otToTimeHAE = $("#OT_TO_TIME",navTab.getCurrentPanel()).val();
+	 	otToTimeMinHAE = otToTimeHAE.substring(5,3);
+	 	otToTimeHourHAE = otToTimeHAE.substring(2,0);
+	 	var HRAffirmID = '35455053';
+	 	/* var HRAffirmID1 = '35454170'; 2025/11/12 Tuyết báo không cần duyệt đến TGĐ
+	 	if (otToTimeHourHAE >= 20 && otToTimeMinHAE > 00) {
+        	if(!affirmIDList.includes(HRAffirmID) || !affirmIDList.includes(HRAffirmID1) || (!affirmIDList.includes(HRAffirmID) &&!affirmIDList.includes(HRAffirmID1))){
+         	   alertMsg.error("<spring:message code='ar.viewArOvertimeManaget_fast.Apply_closed.Ad_HR_Director.b1' />");//请将裁决者信息补充完整!
+                return false;
+            }
+        } */
 
 		var jsonData = $form.serializeArray();
 		jsonData.push({ name: 'affirmJsonData', value: affirmJsonData });
-		alertMsg.confirm("<spring:message code='hr.viewEvaluate.title.COMMIT_CONFIRM' />",//确定要提交吗？
+		alertMsg.confirm("<spring:message code='ess.infoApply.title.otConfirm' />",//确定要提交吗？
 		  	{okCall:function(){
 				$.ajax({
 					type:'POST',
@@ -653,11 +668,11 @@ function displayCarAddress(value) {
 						</td>
 					</tr>
 					<tr>
-					    <td width="20%" class="td_title" style="text-align:right"><!--其他原因-->
+					    <td width="20%" class="td_title" style="text-align:right;color:red"><!--其他原因-->
 					    	<!--原因--><spring:message code="ess.infoApply.Reason"/>
 					    </td>
 					    <td width="80%" class="td_type" colspan="3">
-					    	<textarea style="width:500px;height:80px;resize: none;" id="APPLY_REMARK" name="APPLY_REMARK"></textarea>
+					    	<textarea placeholder="<spring:message code="ess.infoApply.title.otReason"/>" style="width:500px;height:80px;resize: none;" id="APPLY_REMARK" name="APPLY_REMARK"></textarea>
 					    </td>
 					</tr>		
 					<tr>

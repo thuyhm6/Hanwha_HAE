@@ -49,7 +49,9 @@ import com.lowagie.text.pdf.BaseFont;
 @Service
 public class SendEmailSerImpl implements SendEmailSer{
 
-	//Logger logger = Logger.getLogger(SendEmailSer.class);
+	private static final Logger logger = Logger.getLogger(SendEmailSerImpl.class);
+	/* Tiền tố MISDOCID khi gửi phê duyệt sang Clever (xem MailSendApprovalManager.sendApproval) */
+	private static final String MIS_DOC_ID_PREFIX = "HAEVHR_001_";
 
 	@Autowired
 	private InfoApplyDao infoApplyDao;
@@ -683,15 +685,6 @@ public class SendEmailSerImpl implements SendEmailSer{
 	 * HAE待审批发送到eagleoffice审批箱
 	 */
 	public List getAffirmInfoEmailApproval(HttpServletRequest request){
-		return this.getAffirmInfoEmailApproval(request, null);
-	}
-
-	/**
-	 * HAE待审批发送到eagleoffice审批箱
-	 * @param applyNos 只同步这些申请编号(逗号分隔)的数据；为空时同步所有待发送数据（保留原有全量同步行为）
-	 */
-	@SuppressWarnings("unchecked")
-	public List getAffirmInfoEmailApproval(HttpServletRequest request, String applyNos){
 		/*获得web service服务*/
 		NeoOrgWsProxy neoOrgWsProxy = mailSendApprovalManager.getNeoOrgWsProxy();
 		List applyList = new ArrayList();
@@ -701,11 +694,7 @@ public class SendEmailSerImpl implements SendEmailSer{
 				return applyList;
 			}
 			LinkedHashMap paramMap = ObjectBindUtil.getRequestParamData(request);
-			//APPLY_NO均为内部序列号(数字)，此处校验后直接拼接进IN条件，避免SQL注入
-			if(StringUtil.checkNull(applyNos).matches("[0-9]+(,[0-9]+)*")){
-				paramMap.put("APPLY_NOS_FILTER", applyNos);
-			}
-
+			
 			//读取模板信息
 			String basePath = request.getSession().getServletContext().getRealPath("/");
 			String template = MailManager.readTemplate("approvalInfo");
@@ -746,6 +735,7 @@ public class SendEmailSerImpl implements SendEmailSer{
 								if (orgUsers.length <= 0) {
 									continue;
 								}
+								String userKey = orgUsers[0].getUserKey();
 								receiverMap.put("Userkey", orgUsers[0].getUserKey());
 							} catch (WsException e) {
 								// TODO Auto-generated catch block
@@ -762,13 +752,13 @@ public class SendEmailSerImpl implements SendEmailSer{
 						paramMap.put("APPLY_TYPE", "");
 					}
 					
-					List fileList = this.infoApplyLeaveDao.getEssFileList(paramMap);
+					/*List fileList = this.infoApplyLeaveDao.getEssFileList(paramMap);
 					if(fileList!=null){
 						for(int j=0;j<fileList.size();j++){
 							Map fileMap = (Map) fileList.get(j);
 							fileMap.put("FILE_URL", basePath + fileMap.get("FILE_URL"));
 						}
-					}
+					}*/
 					
 					infoContent.append("<tr>");
 					infoContent.append("<td class=\"td_type\" style=\"text-align: center\">" + StringUtil.checkNull(applyMap.get("LOCAL_NAME")) + "</td>");
@@ -799,7 +789,7 @@ public class SendEmailSerImpl implements SendEmailSer{
 					applyMap.put("TITLE", applyMap.get("APPLY_TYPE_NAME").toString()
 										  +" Application("+applyMap.get("LOCAL_NAME").toString()+")[Date: "
 										  +applyMap.get("APPLY_TIME").toString()+"]");
-					applyMap.put("fileList", fileList);
+					applyMap.put("fileList", new ArrayList());
 					applyMap.put("affirmList", affirmList);
 					applyMap.put("receiverList", receiverList);
 				}
@@ -851,74 +841,135 @@ public class SendEmailSerImpl implements SendEmailSer{
 	 * @return List
 	 */
 	public void synchronizationApprovalStatus(){
-		/*获得web service服务*/
-		NeoOrgWsProxy neoOrgWsProxy = mailSendApprovalManager.getNeoOrgWsProxy();
-		
+		System.setProperty("https.protocols", "TLSv1.2");
+
 		List approvalList = this.sendEmailDao.getSynchronizationApprovalList();
-		
-		Map paramMap = new LinkedHashMap();
-		MisKey misKey;
-		MisKey[] misKeys = new MisKey[approvalList==null?0:approvalList.size()];
-		
-		if(approvalList!=null){
-			for(int i = 0;i<approvalList.size();i++){
-				Map approvalMap = (Map) approvalList.get(i);
-				misKey = new MisKey();
-				misKey.setMisDocId("HAEVHR_001_"+StringUtil.checkNull(approvalMap.get("MISDOCID")));
-				misKeys[i] = misKey;
+		if(approvalList == null || approvalList.isEmpty()){
+			return;
+		}
+
+		// Map MISDOCID(Clever) -> đơn trong HR, để khớp O(1) thay vì lặp lồng nhau
+		Map<String, Map> approvalByMisDocId = new LinkedHashMap<String, Map>();
+		MisKey[] misKeys = new MisKey[approvalList.size()];
+		for(int i = 0;i<approvalList.size();i++){
+			Map approvalMap = (Map) approvalList.get(i);
+			String misDocId = MIS_DOC_ID_PREFIX + StringUtil.checkNull(approvalMap.get("MISDOCID"));
+			MisKey misKey = new MisKey();
+			misKey.setMisDocId(misDocId);
+			misKeys[i] = misKey;
+			approvalByMisDocId.put(misDocId, approvalMap);
+		}
+
+		ApprovalDocumentStatus[] appDocStus = this.mailSendApprovalManager.getMailApprovalInfo(misKeys);
+		if(appDocStus == null){
+			return;
+		}
+
+		for(int i=0;i<appDocStus.length;i++){
+			ApprovalDocumentStatus docStatus = appDocStus[i];
+			// Web service lỗi / không bật flag -> phần tử null hoặc rỗng, bỏ qua đơn này
+			if(docStatus == null || docStatus.getMisDocId() == null){
+				continue;
 			}
-		
-			ApprovalDocumentStatus[] appDocStus = this.mailSendApprovalManager.getMailApprovalInfo(misKeys);
-			
-			for(int i=0;i<appDocStus.length;i++){
-				for(int j = 0;j<approvalList.size();j++){
-					Map approvalMap = (Map) approvalList.get(i);
-					if(("HAEVHR_001_"+StringUtil.checkNull(approvalMap.get("MISDOCID"))).equals(appDocStus[i].getMisDocId())){
-						if(!"4".equals(StringUtil.checkNull(appDocStus[i].getStatus()))){
-							SignerInfo[] signerInfos = appDocStus[i].getSignerInfos();
-							
-							paramMap.put("APPLY_NO", StringUtil.checkNull(approvalMap.get("APPLY_NO")));
-							List affirmList = this.sendEmailDao.getAffirmListByApplyNo(paramMap);
-							if(affirmList != null){
-								for(int k=0;k<affirmList.size();k++){
-									Map affirmMap = (Map) affirmList.get(k);
-									for(int a=0;a<signerInfos.length;a++){
-										if ("0".equals(StringUtil.checkNull(affirmMap.get("AFFIRM_FLAG"))) && "2".equals(StringUtil.checkNull(affirmMap.get("AFFIRM_LEVEL")))
-												&& "1".equals(StringUtil.checkNull(approvalMap.get("TIME_FLAG")))) {
-											this.sendAttendanceEmail(approvalMap);
-											String updateAttendace = this.sendEmailDao.updateAttendace(approvalMap);
-										}
-										if(signerInfos[a].getStatus() != 0 
-												&& "0".equals(StringUtil.checkNull(affirmMap.get("AFFIRM_FLAG")))
-												&& (StringUtil.checkNull(affirmMap.get("EMAIL")).equals(StringUtil.checkNull(signerInfos[a].getEmailAddr()))
-													|| StringUtil.checkNull(affirmMap.get("AFFIRM_LEVEL")).equals(StringUtil.checkNull(signerInfos[a].getSequence()))) //hms 2019/10ROW_LEVEL
-												&& "1".equals(StringUtil.checkNull(affirmMap.get("AFFIRM_TYPE")))){
-											
-											paramMap.put("APPLY_TYPE", StringUtil.checkNull(affirmMap.get("APPLY_TYPE")));
-											paramMap.put("APPLY_FLAG", StringUtil.checkNull(affirmMap.get("APPLY_FLAG")));
-											paramMap.put("AFFIRM_FLAG", StringUtil.checkNull(signerInfos[a].getStatus()));
-											paramMap.put("AFFIRM_CONTENT", StringUtil.checkNull(signerInfos[a].getComment()));
-											paramMap.put("adminID", "");
-											paramMap.put("adminIP", StringUtil.checkNull("hanwha.eagleoffice"));
-											paramMap.put("AFFIRM_LEVEL", StringUtil.checkNull(affirmMap.get("AFFIRM_LEVEL")));
-											try {
-												this.infoApplyDao.executePro(paramMap,"PR_AFFIRM_EXECUTE");
-											} catch (Exception e) {
-												// TODO Auto-generated catch block
-												e.printStackTrace();
-											}
-										}
-									}
-								}
-							}
-							
-							
-						}
-					}
+			Map approvalMap = approvalByMisDocId.get(docStatus.getMisDocId());
+			// status 4: bỏ qua (giữ nguyên logic cũ)
+			if(approvalMap == null || docStatus.getStatus() == 4){
+				continue;
+			}
+			// Mỗi đơn xử lý độc lập, 1 đơn lỗi không làm dừng cả job
+			try {
+				this.syncApprovalByApply(approvalMap, docStatus.getSignerInfos());
+			} catch (Exception e) {
+				logger.error("synchronizationApprovalStatus error, APPLY_NO=" + approvalMap.get("APPLY_NO"), e);
+			}
+		}
+	}
+
+	/**
+	 * Đồng bộ trạng thái phê duyệt của 1 đơn từ Clever vào SY_AFFIRM_EMAIL
+	 * @param approvalMap đơn trong HR (từ getSynchronizationApprovalList)
+	 * @param signerInfos danh sách người duyệt trả về từ Clever
+	 */
+	private void syncApprovalByApply(Map approvalMap, SignerInfo[] signerInfos) throws Exception {
+		if(signerInfos == null || signerInfos.length == 0){
+			return;
+		}
+		String applyNo = StringUtil.checkNull(approvalMap.get("APPLY_NO"));
+
+		Map queryMap = new LinkedHashMap();
+		queryMap.put("APPLY_NO", applyNo);
+		// Query đã lọc AFFIRM_FLAG = 0 và sắp xếp theo AFFIRM_LEVEL tăng dần
+		List affirmList = this.sendEmailDao.getAffirmListByApplyNo(queryMap);
+		if(affirmList == null || affirmList.isEmpty()){
+			return;
+		}
+
+		// Gửi mail cho security 1 lần/đơn khi cấp 2 còn chờ duyệt và TIME_FLAG = 1
+		if("1".equals(StringUtil.checkNull(approvalMap.get("TIME_FLAG")))){
+			for(int k=0;k<affirmList.size();k++){
+				Map affirmMap = (Map) affirmList.get(k);
+				if("2".equals(StringUtil.checkNull(affirmMap.get("AFFIRM_LEVEL")))){
+					this.sendAttendanceEmail(approvalMap);
+					this.sendEmailDao.updateAttendace(approvalMap);
+					break;
 				}
 			}
-		
 		}
+
+		for(int k=0;k<affirmList.size();k++){
+			Map affirmMap = (Map) affirmList.get(k);
+			if(!"1".equals(StringUtil.checkNull(affirmMap.get("AFFIRM_TYPE")))){
+				continue;
+			}
+			SignerInfo signer = this.findSigner(affirmMap, signerInfos);
+			// Không tìm thấy hoặc người duyệt chưa xử lý (status 0) trên Clever
+			if(signer == null || signer.getStatus() == 0){
+				continue;
+			}
+
+			LinkedHashMap paramMap = new LinkedHashMap();
+			paramMap.put("APPLY_NO", applyNo);
+			paramMap.put("APPLY_TYPE", StringUtil.checkNull(affirmMap.get("APPLY_TYPE")));
+			paramMap.put("APPLY_FLAG", StringUtil.checkNull(affirmMap.get("APPLY_FLAG")));
+			paramMap.put("AFFIRM_FLAG", StringUtil.checkNull(signer.getStatus()));
+			paramMap.put("AFFIRM_CONTENT", StringUtil.checkNull(signer.getComment()));
+			paramMap.put("adminID", "");
+			paramMap.put("adminIP", "hanwha.eagleoffice");
+			paramMap.put("AFFIRM_LEVEL", StringUtil.checkNull(affirmMap.get("AFFIRM_LEVEL")));
+			this.infoApplyDao.executePro(paramMap, "PR_AFFIRM_EXECUTE");
+			logger.info("synchronizationApprovalStatus APPLY_NO=" + applyNo
+					+ ", AFFIRM_LEVEL=" + paramMap.get("AFFIRM_LEVEL")
+					+ ", AFFIRM_FLAG=" + paramMap.get("AFFIRM_FLAG")
+					+ ", message=" + paramMap.get("message"));
+		}
+	}
+
+	/**
+	 * Tìm signer trên Clever tương ứng với 1 dòng affirm trong HR.
+	 * Ưu tiên khớp theo email; chỉ fallback theo sequence (AFFIRM_LEVEL) khi
+	 * không có signer nào khớp email và sequence đó là duy nhất (tránh nhầm khi duyệt song song).
+	 */
+	private SignerInfo findSigner(Map affirmMap, SignerInfo[] signerInfos){
+		String email = StringUtil.checkNull(affirmMap.get("EMAIL")).trim();
+		if(email.length() > 0){
+			for(int a=0;a<signerInfos.length;a++){
+				if(signerInfos[a] != null && email.equalsIgnoreCase(StringUtil.checkNull(signerInfos[a].getEmailAddr()).trim())){
+					return signerInfos[a];
+				}
+			}
+		}
+
+		String level = StringUtil.checkNull(affirmMap.get("AFFIRM_LEVEL"));
+		SignerInfo matched = null;
+		for(int a=0;a<signerInfos.length;a++){
+			if(signerInfos[a] != null && level.equals(String.valueOf(signerInfos[a].getSequence()))){
+				if(matched != null){
+					return null; // nhiều signer cùng sequence -> không xác định được
+				}
+				matched = signerInfos[a];
+			}
+		}
+		return matched;
 	}
 	
 	/**

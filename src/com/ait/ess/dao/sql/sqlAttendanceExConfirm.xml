@@ -482,6 +482,34 @@
 				]]>
 			</isEmpty>
 		</isNotEmpty>
+		<isEmpty prepend="AND" property="START_DATE1">
+			<isEmpty property="END_DATE1">
+				<![CDATA[
+				(HR.DATE_LEFT IS NULL OR HR.DATE_LEFT > TO_DATE(TO_CHAR(SYSDATE,'YYYY/MM/DD'),'YYYY/MM/DD'))
+				]]>
+			</isEmpty>
+		</isEmpty>
+		<isNotEmpty prepend="AND" property="START_DATE1">
+			<isNotEmpty property="END_DATE1">
+				<![CDATA[
+				HR.DATE_LEFT BETWEEN TO_DATE(#START_DATE1:VARCHAR#,'DD.MM.YYYY') AND TO_DATE(#END_DATE1:VARCHAR#,'DD.MM.YYYY')
+				]]>
+			</isNotEmpty>
+		</isNotEmpty>
+		<isNotEmpty prepend="AND" property="START_DATE1">
+			<isEmpty property="END_DATE1">
+				<![CDATA[
+				HR.DATE_LEFT >= TO_DATE(#START_DATE1:VARCHAR#,'DD.MM.YYYY')
+				]]>
+			</isEmpty>
+		</isNotEmpty>
+		<isNotEmpty prepend="AND" property="END_DATE1">
+			<isEmpty property="START_DATE1">
+				<![CDATA[
+				HR.DATE_LEFT <= TO_DATE(#END_DATE1:VARCHAR#,'DD.MM.YYYY')
+				]]>
+			</isEmpty>
+		</isNotEmpty>
 		<![CDATA[
 			ORDER BY EL.APPLY_TIME DESC
 		]]>

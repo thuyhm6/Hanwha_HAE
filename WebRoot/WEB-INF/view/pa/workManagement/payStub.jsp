@@ -217,7 +217,8 @@ function printData() {
 				<td class="td_type" style="text-align: center;">${pay.personInfo.EMP_OFFICE_NAME}</td>
 			</tr>
 		</table>
-		<c:if test="${PAY_SCHEDULE_NO eq '136' || PAY_SCHEDULE_NO eq '151' || PAY_SCHEDULE_NO eq '163' || PAY_SCHEDULE_NO eq '179'}">
+		<c:if test="${PAY_SCHEDULE_NO eq '136' || PAY_SCHEDULE_NO eq '151' || PAY_SCHEDULE_NO eq '163' || PAY_SCHEDULE_NO eq '179' || PAY_SCHEDULE_NO eq '192' || PAY_SCHEDULE_NO eq '205'
+		 || PAY_SCHEDULE_NO eq '218'}">
 		<br> 
 		<h2 class="thisPageStyle_pa0131">
 			<!-- style="background-image: url('/resources/css/dwzUI/themes/partner/images/li_prent.jpg'); background-repeat: no-repeat" -->
@@ -265,28 +266,35 @@ function printData() {
 		<table class="user_table" width="100%" >
 				<tr>
 					<td class="td_type" width="30%" style="text-align: center;font-weight: bold;" colspan="2"><!--项目--><spring:message code="ess.empInfo.project" /></td>
-					<c:if test="${PAY_SCHEDULE_NO eq '163' || PAY_SCHEDULE_NO eq '179'}">
-						<td class="td_type" width="25%" style="text-align: center" > Số ngày được tính thưởng Tết trong năm </td>
-						<td class="td_type" width="25%" style="text-align: center" > Số ngày tiêu chuẩn trong năm </td>
-					</c:if>
-					<c:if test="${PAY_SCHEDULE_NO ne '163' && PAY_SCHEDULE_NO ne '179'}">
-						<td class="td_type" width="25%" style="text-align: center" > Số tháng được tính thưởng Tết trong năm </td>
+					<c:if test="${pay.personInfo.NATIONALITY_CODE ne '872'}">
+						<c:if test="${PAY_SCHEDULE_NO eq '163' || PAY_SCHEDULE_NO eq '179' || PAY_SCHEDULE_NO eq '192' || PAY_SCHEDULE_NO eq '205'
+						|| PAY_SCHEDULE_NO eq '218'}">
+							<td class="td_type" width="25%" style="text-align: center" > Số ngày được tính thưởng Tết trong năm </td>
+							<td class="td_type" width="25%" style="text-align: center" > Số ngày tiêu chuẩn trong năm </td>
+						</c:if>
+						<c:if test="${PAY_SCHEDULE_NO ne '163' && PAY_SCHEDULE_NO ne '179' && PAY_SCHEDULE_NO ne '192' && PAY_SCHEDULE_NO ne '205'
+						&& PAY_SCHEDULE_NO ne '218'}">
+							<td class="td_type" width="25%" style="text-align: center" > Số tháng được tính thưởng Tết trong năm </td>
+						</c:if>
 					</c:if>
 					<td class="td_type" width="20%" style="text-align: center"><!--金额--><spring:message code="ess.empInfo.amount_of_money" /></td>
 				</tr>
 				<tr>
-					<td class="td_title" width="30%" colspan="2" >Thưởng Tết (1)</td>
-					<c:forEach items="${pay.payStubList}" var="item" varStatus="i">
-						<c:if test="${item.ITEM_NO eq 500001}">
-						<td class="td_type" width="25%" style="text-align: right" >${item.ITEM_VALUE}</td>
-						</c:if>
-					</c:forEach>
-					<c:if test="${PAY_SCHEDULE_NO eq '163' || PAY_SCHEDULE_NO eq '179'}">
+					<td class="td_title" width="30%" colspan="2" ><!-- Thưởng Tết --><spring:message code="pa.insurance.title.nianzhongjiangchunjieweiwenjin" /> (1)</td>
+					<c:if test="${pay.personInfo.NATIONALITY_CODE ne '872'}">
 						<c:forEach items="${pay.payStubList}" var="item" varStatus="i">
-							<c:if test="${item.ITEM_NO eq 500002}">
+							<c:if test="${item.ITEM_NO eq 500001}">
 							<td class="td_type" width="25%" style="text-align: right" >${item.ITEM_VALUE}</td>
 							</c:if>
 						</c:forEach>
+						<c:if test="${PAY_SCHEDULE_NO eq '163' || PAY_SCHEDULE_NO eq '179' || PAY_SCHEDULE_NO eq '192' || PAY_SCHEDULE_NO eq '205'
+						|| PAY_SCHEDULE_NO eq '218'}">
+							<c:forEach items="${pay.payStubList}" var="item" varStatus="i">
+								<c:if test="${item.ITEM_NO eq 500002}">
+								<td class="td_type" width="25%" style="text-align: right" >${item.ITEM_VALUE}</td>
+								</c:if>
+							</c:forEach>
+						</c:if>
 					</c:if>
 					<c:forEach items="${pay.payStubList}" var="item" varStatus="i">
 						<c:if test="${item.ITEM_NO eq 570049}">
@@ -294,6 +302,7 @@ function printData() {
 						</c:if>
 					</c:forEach>
 				</tr>
+				<c:if test="${pay.personInfo.NATIONALITY_CODE ne '872'}">
 				<tr>
 					<td class="td_title" width="70%" colspan="4">Thưởng Tết (2)</td>
 					
@@ -323,10 +332,12 @@ function printData() {
 						</c:if>
 					</c:forEach>
 				</tr>
+				</c:if>
 			</table>
 			
 		</c:if>
-		<c:if test="${PAY_SCHEDULE_NO ne '136' && PAY_SCHEDULE_NO ne '151' && PAY_SCHEDULE_NO ne '163' && PAY_SCHEDULE_NO ne '179'}">
+		<c:if test="${PAY_SCHEDULE_NO ne '136' && PAY_SCHEDULE_NO ne '151' && PAY_SCHEDULE_NO ne '163' && PAY_SCHEDULE_NO ne '179' && PAY_SCHEDULE_NO ne '192' && PAY_SCHEDULE_NO ne '205'
+		&& PAY_SCHEDULE_NO ne '218'}">
 		<c:if test="${LoginUser.cpnyId eq 'HAE'}">
 			<br>
 			<h2 class="thisPageStyle_pa0131">
@@ -609,7 +620,7 @@ function printData() {
 					<td class="td_type" style="text-align: right;font-weight: bold;"width="25%"><c:set value="${0}" var="countAl23" /> <c:forEach
 							items="${pay.payStubList}" var="item" varStatus="i">
 							<c:if test="${item.ITEM_TYPE eq 2 && (item.ITEM_NO eq 570001 || item.ITEM_NO eq 570003 || item.ITEM_NO eq 90000477 || item.ITEM_NO eq 90000484
-							|| item.ITEM_NO eq 570005 || item.ITEM_NO eq 570096 || item.ITEM_NO eq 570008 || item.ITEM_NO eq 540094 || item.ITEM_NO eq 90000516 
+							|| item.ITEM_NO eq 570005 || item.ITEM_NO eq 570096 || item.ITEM_NO eq 570008 || item.ITEM_NO eq 90000791 || item.ITEM_NO eq 90000798 || item.ITEM_NO eq 90000516 
 							|| item.ITEM_NO eq 570097 || item.ITEM_NO eq 570095 || item.ITEM_NO eq 570100 || item.ITEM_NO eq 570040 || item.ITEM_NO eq 540014 
 							|| item.ITEM_NO eq 90000539 || item.ITEM_NO eq 90000546 || item.ITEM_NO eq 90000552 || item.ITEM_NO eq 570004)}">
 								<c:set value="${item.ITEM_VALUE+countAl23}" var="countAl23" />
@@ -619,7 +630,7 @@ function printData() {
 				<c:set var="A" value="${0}" />
 				<c:forEach items="${pay.payStubList}" var="item" varStatus="i">
 					<c:if test="${item.ITEM_TYPE eq 2 && (item.ITEM_NO eq 570001 || item.ITEM_NO eq 570003 || item.ITEM_NO eq 90000477 || item.ITEM_NO eq 90000484
-							|| item.ITEM_NO eq 570005 || item.ITEM_NO eq 570096 || item.ITEM_NO eq 570008 || item.ITEM_NO eq 540094 || item.ITEM_NO eq 90000516
+							|| item.ITEM_NO eq 570005 || item.ITEM_NO eq 570096 || item.ITEM_NO eq 570008 || item.ITEM_NO eq 90000791 || item.ITEM_NO eq 90000798 || item.ITEM_NO eq 90000516
 							|| item.ITEM_NO eq 570097 || item.ITEM_NO eq 570095 || item.ITEM_NO eq 570100 || item.ITEM_NO eq 570040 || item.ITEM_NO eq 540014
 							|| item.ITEM_NO eq 90000539 || item.ITEM_NO eq 90000546|| item.ITEM_NO eq 90000552 || item.ITEM_NO eq 570004)}">
 						<tr>

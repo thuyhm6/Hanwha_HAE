@@ -308,12 +308,12 @@ public class NoticeManageSerImpl implements NoticeManageSer{
 		
 		@SuppressWarnings("unchecked")
 		public List viewRecordList(Object obj, String target) {
-
+			
 			List recordList = noticeDAO.viewRecordList(obj, target) ;
-
+			
 			return recordList ;
 		}
-
+		
 		@Override
 		public List getFeedbackList(HttpServletRequest request) throws Exception {
 			LinkedHashMap map = ObjectBindUtil.getRequestParamData(request, "seach_");
@@ -341,7 +341,7 @@ public class NoticeManageSerImpl implements NoticeManageSer{
 			map.put("language", map.get("interLanguage"));
 			return noticeDAO.getFeedbackById(map);
 		}
-
+		
 		@Override
 		public List getPersonalDataConfirmList(HttpServletRequest request) throws Exception {
 			LinkedHashMap map = ObjectBindUtil.getRequestParamData(request, "seach_");
@@ -369,7 +369,7 @@ public class NoticeManageSerImpl implements NoticeManageSer{
 			map.put("language", map.get("interLanguage"));
 			return noticeDAO.getPersonalDataConfirmDetail(map);
 		}
-
+		
 		@Override
 		public List getPersonalDataConfirmDetailList(HttpServletRequest request) throws Exception {
 			String language = ObjectBindUtil.getRequestParamData(request).get("interLanguage") + "";

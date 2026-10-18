@@ -144,6 +144,12 @@ function saveApplyAttenanceBatchInfo(){
 					jsonData += '{';
 				}
 				var index = obj.id.substring(12);
+				var business = $("#BUSINESS_YN_"+index,navTab.getCurrentPanel()).attr("checked");
+				if(business=='checked'){
+					$("#BUSINESS_YN_"+index,navTab.getCurrentPanel()).val("1");
+				}else{
+					$("#BUSINESS_YN_"+index,navTab.getCurrentPanel()).val("0");
+				}
 				jsonData += ' "APPLY_NO": "' + obj.value + '" ,';
 				jsonData += ' "PERSON_ID": "' + $("#EMPID_"+index,navTab.getCurrentPanel()).attr('sysPersonId') + '" ,';
 				jsonData += ' "LOCAL_NAME": "' + $("#LOCAL_NAME_"+index,navTab.getCurrentPanel()).html()+ '" ,';
@@ -153,6 +159,8 @@ function saveApplyAttenanceBatchInfo(){
 				jsonData += ' "LEAVE_FROM_TIME":"'+ $("#FROM_DATE_"+index,navTab.getCurrentPanel()).html() +" "+ $("#FROM_TIME_"+index,navTab.getCurrentPanel()).html() +'" ,';
 				jsonData += ' "LEAVE_TO_TIME":"'+ $("#TO_DATE_"+index,navTab.getCurrentPanel()).html() +" "+ $("#TO_TIME_"+index,navTab.getCurrentPanel()).html()+'" ,';
 				jsonData += ' "APPLY_LENGTH":"'+ $("#APPLY_LENGTH_"+index,navTab.getCurrentPanel()).val() +'" ,';
+				jsonData += ' "BUSINESS_YN":"'+ $("#BUSINESS_YN_"+index,navTab.getCurrentPanel()).val() +'" ,';
+				jsonData += ' "BUSINESS_ADDRESS":"'+ $("#BUSINESS_ADDRESS_"+index,navTab.getCurrentPanel()).html() +'" ,';
 				jsonData += ' "LEAVE_REASON":"'+ $("#LEAVE_REASON_"+index,navTab.getCurrentPanel()).html() +'" ,';
 
 				var affirmJsonData = '[';
@@ -262,11 +270,22 @@ function saveApplyAttenanceBatchInfo(){
 						 },
 						 error:DWZ.ajaxError
 					});
-					if(parseFloat($("#APPLY_LENGTH_"+index,navTab.getCurrentPanel()).val()) > parseFloat($("#SHENGYU_VAC_CNT_"+index,navTab.getCurrentPanel()).html())* dayHours){
+					let left = parseFloat($("#APPLY_LENGTH_"+index,navTab.getCurrentPanel()).val());
+
+					let right = parseFloat($("#SHENGYU_VAC_CNT_"+index,navTab.getCurrentPanel()).html()) * dayHours;
+					right = Math.round(right * 100) / 100;
+					
+					
+
+					/*if (left > right) {
+						alertMsg.error("<spring:message code='ar.viewApplyAttenanceManagentInfoList.NIANJIATIANSHUBUZU.b' />");//年假天数不足
+						return false;
+					}
+					 	if(parseFloat($("#APPLY_LENGTH_"+index,navTab.getCurrentPanel()).val()) > parseFloat($("#SHENGYU_VAC_CNT_"+index,navTab.getCurrentPanel()).html())* dayHours){
 						alertMsg.error("<spring:message code='ar.viewApplyAttenanceManagentInfoList.NIANJIATIANSHUBUZU.b' />");//年假天数不足
 						return false;
 					} 
-					 /* if(parseFloat($("#APPLY_LENGTH_"+index,navTab.getCurrentPanel()).val()) % 4 != 0){
+					 if(parseFloat($("#APPLY_LENGTH_"+index,navTab.getCurrentPanel()).val()) % 4 != 0){
 						alertMsg.error("<spring:message code='ar.viewApplyAttenanceManagentInfoList.FANGJIAZUIXIAOBANTIAN.b' />");//休假最小指是半天
 						return false;
 					}  */
@@ -277,6 +296,15 @@ function saveApplyAttenanceBatchInfo(){
 	            	alertMsg.info("<spring:message code='ga.viewApplyCard.APPLY_REASON_NOT_NULL.d' />");
 	    			return false;
 	            }
+				if($("#LEAVE_TYPE_CODE_"+index,navTab.getCurrentPanel()).val()=='124851' ){
+				var business_addr = $("#BUSINESS_ADDRESS_"+index,navTab.getCurrentPanel()).html();
+				if($("#BUSINESS_YN_"+index,navTab.getCurrentPanel()).val()=='1' ){
+				if (business_addr == '' || business_addr == ' ') {
+	            	alertMsg.info("<spring:message code='ga.affirmApplyGeneralAffairs.dizhibunengweikong' />");
+	    			return false;
+	            }
+				}
+				}
 				if($("#LEAVE_TYPE_CODE_"+index,navTab.getCurrentPanel()).val()=='18135' ){//事假
 					/* if(parseFloat($("#SHENGYU_VAC_CNT_"+index,navTab.getCurrentPanel()).html()) >= 0.5){
 						alertMsg.error("<spring:message code='alert.message.ess.infoApply.haveAnnualCannotApplyPersonalLeave' />");//已有年假
@@ -322,7 +350,7 @@ function saveApplyAttenanceBatchInfo(){
 					}
 				}
 				if ($("#LEAVE_TYPE_CODE_"+index,navTab.getCurrentPanel()).val() == '16415') {
-					if (parseFloat($("#APPLY_LENGTH_DAY_"+index,navTab.getCurrentPanel()).val()) < 8) {
+					if (parseFloat($("#APPLY_LENGTH_DAY_"+index,navTab.getCurrentPanel()).val()) < 1) {
 						alertMsg.error('<spring:message code="ar.viewApplyAttenanceManagentInfoList.FANGJIAZUIXIAOYITIAN.b" />');//不能超过3
 						return false;
 					}
@@ -664,6 +692,9 @@ function callength(index){
 						lengthText += length + " <spring:message code='ar.viewitemparameter.title.dayofunit' /> ";//天
 					}
 					var length2 = data.result[0].LEAVE_LENGTH % dayHours ;
+					if (leaveTypeCode=='90000803') {
+						length2 = 0;
+					}
 					//var length2 = data.result[0].LEAVE_LENGTH % data.result[0].DAY_HOUR ;
 					//Để tránh lỗi xấp xỉ, bạn có thể sử dụng một khoảng giá trị rất nhỏ (epsilon) để kiểm tra.
 					var epsilon = 1e-10;
@@ -694,7 +725,7 @@ function submitKeyClick_applyAttenance(obj,index){
 			cache: false,
 			success: function(jsonObject){
 				 if(jsonObject.perCnt != 1 ){
-					document.getElementById("onckSche").href=encodeURI(encodeURI("/ar/attendanceMintenance/viewAddAffirmEvsList?isEmployeement=1&limit=ar&pageNum=1"
+					document.getElementById("onckSche").href=encodeURI(encodeURI("/ar/attendanceMintenance/viewAddAffirmEvsList?isEmployeement=0&limit=ar&pageNum=1"
 							+'&seach_KEY='+empid+'&personidStr='+personIdStr + '&index=' + index));
 					document.getElementById("onckSche").click();
 				}
@@ -1161,6 +1192,12 @@ function changeURL_ess3469(applyNo){
 					<th style="text-align: center" width="250px"  class="titleColor"><!--原因-->
 						<!--原因--><spring:message code="ess.infoApply.Reason" />
 					</th>
+					<th style="text-align: center" width="250px"  class="titleColor"><!--原因-->
+						<!--原因--><spring:message code="ar.arForDeptCountInfoList.GUOWAICHUCHAI.b" />
+					</th>
+					<th style="text-align: center" width="250px"  class="titleColor"><!--原因-->
+						<!--原因--><spring:message code="hr.viewCondSql.title.YINHANGSUOZAIDI" />
+					</th>
 						<th style="text-align: center" width="500px;" >
 							<!--审批者--><spring:message code="hrm.contractInfo.APPROVAL_PERSON" />
 						</th>
@@ -1217,6 +1254,10 @@ function changeURL_ess3469(applyNo){
 					    <input type="hidden" id = "APPLY_LENGTH_DAY_${i.index}" value="${leaveApply.APPLY_LENGTH_DAY}"> 
 					    <input type="hidden" id = "DUTY_NO_${i.index}" value="${leaveApply.DUTY_NO}">
 					    <td sysLog="text" sysIndex="${i.index}" id="LEAVE_REASON_${i.index}">${leaveApply.LEAVE_REASON}</td>
+					    <td  style="text-align: center">
+					       <input type="checkbox" id="BUSINESS_YN_${i.index}" name="BUSINESS_YN" onclick="updateChecked(${i.index})" <c:if test="${leaveApply.BUSINESS_YN eq 1}"> checked="checked"</c:if> value="${leaveApply.USECAR_YN}">
+					    </td>
+					    <td sysLog="text" sysIndex="${i.index}" id="BUSINESS_ADDRESS_${i.index}">${leaveApply.BUSINESS_ADDRESS}</td>
 					    <td style="text-align: center" id="AFFIRMOR_${i.index}">
 					        <table width="100%" border="0" cellpadding="0" cellspacing="0" id="addApplyLeaveAffirm_list_${i.index}">
 					        </table>

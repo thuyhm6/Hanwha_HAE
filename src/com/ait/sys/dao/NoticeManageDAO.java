@@ -45,7 +45,7 @@ public interface NoticeManageDAO {
 	
 	@SuppressWarnings("unchecked")
 	public List viewRecordList(Object object, String target);
-
+	
 	public List getFeedbackList(Object parameterObject) throws Exception;
 
 	public List getFeedbackList(Object parameterObject, int pageNum, int pageSize) throws Exception;
@@ -53,7 +53,7 @@ public interface NoticeManageDAO {
 	public int getFeedbackListCn(Object parameterObject) throws Exception;
 
 	public Map getFeedbackById(Object parameterObject) throws Exception;
-
+	
 	public List getPersonalDataConfirmList(Object parameterObject) throws Exception;
 
 	public List getPersonalDataConfirmList(Object parameterObject, int pageNum, int pageSize) throws Exception;
@@ -61,5 +61,5 @@ public interface NoticeManageDAO {
 	public int getPersonalDataConfirmListCn(Object parameterObject) throws Exception;
 
 	public Map getPersonalDataConfirmDetail(Object parameterObject) throws Exception;
-
+	
 }

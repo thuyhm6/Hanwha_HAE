@@ -2145,6 +2145,9 @@ public class ApplyAttendanceCtroller{
 		while (today.before(tomorrow) || today.equals(tomorrow)) {
 			
 			String time = sdf.format(today.getTime());
+			if (time.equals("14:40")) {
+				timeStr = timeStr + "'CODENO':'14:33','CODENAME':'14:33'},{";
+			}
 			if (time.equals("15:40")) {
 				timeStr = timeStr + "'CODENO':'15:33','CODENAME':'15:33'},{";
 			}
@@ -2156,6 +2159,9 @@ public class ApplyAttendanceCtroller{
 			}
 			if (time.equals("05:00")) {
 				timeStr = timeStr + "'CODENO':'04:58','CODENAME':'04:58'},{";
+			}
+			if (time.equals("05:50")) {
+				timeStr = timeStr + "'CODENO':'05:45','CODENAME':'05:45'},{";
 			}
 			if (time.equals("07:40")) {
 				timeStr = timeStr + "'CODENO':'07:45','CODENAME':'07:45'},{";
@@ -3390,9 +3396,7 @@ public class ApplyAttendanceCtroller{
 			map.put("statusCode", "300");
 		}
 		try{
-			//只同步本次涉及的申请，避免把其他历史待发送数据一并同步
-			Object applyNos = request.getAttribute("APPLY_NOS");
-			mailSendApprovalManager.sendAffirmInfoEmailApproval(request, applyNos == null ? null : applyNos.toString());
+			mailSendApprovalManager.sendAffirmInfoEmailApproval(request);
 		}catch(Exception e){
 			e.printStackTrace();
 		}
@@ -3422,9 +3426,7 @@ public class ApplyAttendanceCtroller{
 			map.put("statusCode", "300");
 		}
 		try{
-			//只同步本次涉及的申请，避免把其他历史待发送数据一并同步
-			Object applyNos = request.getAttribute("APPLY_NOS");
-			mailSendApprovalManager.sendAffirmInfoEmailApproval(request, applyNos == null ? null : applyNos.toString());
+			mailSendApprovalManager.sendAffirmInfoEmailApproval(request);
 		}catch(Exception e){
 			e.printStackTrace();
 		}
@@ -3634,9 +3636,7 @@ public class ApplyAttendanceCtroller{
 			map.put("statusCode", "300");
 		}
 		try{
-			//只同步本次涉及的申请，避免把其他历史待发送数据一并同步
-			Object applyNos = request.getAttribute("APPLY_NOS");
-			mailSendApprovalManager.sendAffirmInfoEmailApproval(request, applyNos == null ? null : applyNos.toString());
+			mailSendApprovalManager.sendAffirmInfoEmailApproval(request);
 		}catch(Exception e){
 			e.printStackTrace();
 		}

@@ -314,6 +314,9 @@ function saveOtApplyAffirm(){
 				}else if(flag == -5){
 					alertMsg.error("<spring:message code='alert.message.ess.trans.passAgentTransInBatch_fail' />");//怀孕从七个月以上，则不能加班！
 					return false;
+				}else if(flag == -6){
+					alertMsg.error("<spring:message code='alert.message.ess.infoApply.applyFailed_cannotApply' />");//怀孕从七个月以上，则不能加班！
+					return false;
 				}
 				
 			 },
@@ -392,7 +395,7 @@ function saveOtApplyAffirm(){
 			var shiftEndTime = $("#AR_SHIFT_END_TIME_"+index,navTab.getCurrentPanel()).val();
 	        var dateTime = new Date(shiftEndTime);
 	        var curentTime = new Date();
-	        var HRAffirmID = '35451890';
+	        var HRAffirmID = '35455053';
 	        if (curentTime.getTime() > dateTime.getTime()) {
 	        	if(!affirmIDList.includes(HRAffirmID)){
 	        		//alert(affirmIDList.includes(HRAffirmID));
@@ -401,6 +404,22 @@ function saveOtApplyAffirm(){
 	                return false;
 	            }
 	        }
+	        
+	        var otFromTimeHAE = $("#OT_FROM_TIME_"+index,navTab.getCurrentPanel()).html();
+	 	 	otFromTimeMinHAE = otFromTimeHAE.substring(5,3);
+	 	 	otFromTimeHourHAE = otFromTimeHAE.substring(2,0);
+	 	 	var otToTimeHAE = $("#OT_TO_TIME_"+index,navTab.getCurrentPanel()).html();
+	 	 	otToTimeMinHAE = otToTimeHAE.substring(5,3);
+	 	 	otToTimeHourHAE = otToTimeHAE.substring(2,0);
+	 	 	var HRAffirmID = '35451890';
+	 	 	//var HRAffirmID1 = '35454170';
+	 	 	if (otToTimeHourHAE >= 20 && otToTimeMinHAE > 00) {
+	         	//if(!affirmIDList.includes(HRAffirmID) || !affirmIDList.includes(HRAffirmID1) || (!affirmIDList.includes(HRAffirmID) &&!affirmIDList.includes(HRAffirmID1))){
+	         		if(!affirmIDList.includes(HRAffirmID)){
+	          	   alertMsg.error("<spring:message code='ar.viewArOvertimeManaget_fast.Apply_closed.Ad_HR_Director.b1' />");//请将裁决者信息补充完整!
+	                 return false;
+	             }
+	         }
 		}
 	}
 	if (jsonData.length == 2) {
@@ -408,7 +427,7 @@ function saveOtApplyAffirm(){
 		alertMsg.error("<spring:message code='ar.alert.message.viewardetail.choosetoadd'/>");
 		return false;
 	}
-	alertMsg.confirm ("<spring:message code='ar.alert.message.viewArAnnualStandard.consubmit'/>",{
+	alertMsg.confirm ("<spring:message code='ess.infoApply.title.otConfirm'/>",{
 		okCall:function(){
 			$.ajax({
 	 			type:'post',
@@ -1278,7 +1297,8 @@ function changeURL_ess3470(applyNo){
 					</th>
 					<th colspan="13" ><!--申请--><spring:message code="ess.infoApply.title.apply" />
 					</th>
-					<th rowspan="2"  width="300px" class="titleColor"><!--原因--><spring:message code="ess.infoApply.Reason" />
+					<th rowspan="2"  width="300px" class="titleColor"><!--原因--><spring:message code="ess.infoApply.Reason" /> 
+					( <spring:message code="ess.infoApply.title.otReason"/> )
 					</th>
 					<th colspan="6"><!--加班累计--><spring:message code="ess.title.JIABANLEIJI" />
 					</th>

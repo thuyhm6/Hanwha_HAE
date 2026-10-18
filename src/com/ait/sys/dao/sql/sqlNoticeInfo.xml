@@ -363,8 +363,8 @@
 			]]>
 		</isNotEmpty>
 	</select>
-
-	<select id="getPersonalDataConfirmList" parameterClass="linkMap" resultClass="linkMap">
+	
+	<select id="getPersonalDataConfirmList" parameterClass="linkMap" resultClass="linkMap" remapResults="true">
 		<![CDATA[
 				SELECT H.PERSON_ID,
 				       H.EMPID,
@@ -460,23 +460,25 @@
 				   AND T.FEEDBACK_ID = #ID#
 		]]>
 	</select>
-
-	<select id="viewVideoList" parameterClass="linkMap" resultClass="linkMap" remapResults="true">
+	
+	<select id="viewVideoList" parameterClass="linkMap" resultClass="linkMap" remapResults="true"> 
 		<![CDATA[
-			SELECT 
-             H.EMPID,
-             H.PERSON_ID,
-             H.LOCAL_NAME,
-             H.CHINESE_PINYIN,
-             H.ENGLISH_NAME,
-             TO_CHAR(S.VIEW_DATE, 'DD/MM/YYYY HH24:MI') VIEW_DATE,
-             get_dept_name(H.DEPTNO,#language:VARCHAR#) DEPARTMENT_NAME,
-             GET_GLOBAL_NAME(H.POST_GRADE_NO, #language:VARCHAR#) POST_GRADE_NAME,
-             NVL(GET_CODE_NAME(H.EMP_TYPE_CODE, #language:VARCHAR#),' ') EMP_TYPE_NAME
-        FROM HR_EMPLOYEE        H,
-             SY_VIDEO_VIEW   S
-       WHERE S.PERSON_ID = H.PERSON_ID
-         AND H.PERSON_ID NOT LIKE '1111111%'
+			SELECT *
+			FROM (
+				SELECT H.EMPID,
+					   H.PERSON_ID,
+					   H.LOCAL_NAME,
+					   H.CHINESE_PINYIN,
+					   H.ENGLISH_NAME,
+					   TO_CHAR(S.VIEW_DATE, 'DD/MM/YYYY HH24:MI') VIEW_DATE,
+					   get_dept_name(H.DEPTNO, #language:VARCHAR#) DEPARTMENT_NAME,
+					   GET_GLOBAL_NAME(H.POST_GRADE_NO, #language:VARCHAR#) POST_GRADE_NAME,
+					   NVL(GET_CODE_NAME(H.EMP_TYPE_CODE, #language:VARCHAR#), ' ') EMP_TYPE_NAME,
+					   ROW_NUMBER() OVER (PARTITION BY H.PERSON_ID ORDER BY S.VIEW_DATE ASC) AS RN
+				  FROM HR_EMPLOYEE H
+				  JOIN SY_VIDEO_VIEW S ON S.PERSON_ID = H.PERSON_ID
+				 WHERE H.PERSON_ID NOT LIKE '1111111%'
+			)
 		]]>
 		<isNotEmpty prepend="AND" property="KEY">
 			( 
@@ -485,14 +487,14 @@
 			OR	UPPER(H.ENGLISH_NAME) LIKE UPPER('%'||#KEY#||'%')
 			)
 		</isNotEmpty>	
-		<isNotEmpty prepend="AND" property="MONTH">
+		<isNotEmpty prepend="AND" property="YEAR">
 			<![CDATA[
-		   		TO_CHAR(S.VIEW_DATE, 'MM') = #MONTH:VARCHAR#
+		   		TO_CHAR(S.VIEW_DATE, 'YYYY') = #YEAR:VARCHAR#
              ]]>
 		</isNotEmpty>
 		<![CDATA[
-		 
-			 ORDER BY S.VIEW_DATE ASC
+			WHERE RN = 1
+			ORDER BY VIEW_DATE ASC
 		]]>
 	</select>
 	

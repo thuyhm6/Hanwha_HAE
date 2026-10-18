@@ -44,18 +44,18 @@ public interface NoticeManageSer {
 	
 	@SuppressWarnings("unchecked")
 	public List viewRecordList(Object object, String target);
-
+	
 	public List getFeedbackList(HttpServletRequest request) throws Exception;
 
 	public int getFeedbackListCn(HttpServletRequest request) throws Exception;
 
 	public Map getFeedbackById(HttpServletRequest request) throws Exception;
-
+	
 	public List getPersonalDataConfirmList(HttpServletRequest request) throws Exception;
 
 	public int getPersonalDataConfirmListCn(HttpServletRequest request) throws Exception;
 
 	public Map getPersonalDataConfirmDetail(HttpServletRequest request) throws Exception;
-
+	
 	public List getPersonalDataConfirmDetailList(HttpServletRequest request) throws Exception;
 }
