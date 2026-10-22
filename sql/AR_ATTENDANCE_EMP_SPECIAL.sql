@@ -10,6 +10,7 @@ CREATE TABLE AR_ATTENDANCE_EMP_SPECIAL
   EMPID        VARCHAR2(50)  NOT NULL,          -- Mã nhân viên (HR_EMPLOYEE.EMPID)
   START_DATE   DATE          NOT NULL,          -- Ngày bắt đầu hiệu lực
   END_DATE     DATE,                            -- Ngày kết thúc hiệu lực (NULL = không giới hạn)
+  ALLOW_DAYS   NUMBER(7,2),                     -- Số ngày phép được sử dụng trong khoảng START_DATE ~ END_DATE
   CREATE_BY    VARCHAR2(50),
   CREATE_DATE  DATE          DEFAULT SYSDATE,
   UPDATE_BY    VARCHAR2(50),
@@ -22,6 +23,7 @@ COMMENT ON COLUMN AR_ATTENDANCE_EMP_SPECIAL.ID          IS 'Khóa chính (AR_ATT
 COMMENT ON COLUMN AR_ATTENDANCE_EMP_SPECIAL.EMPID       IS 'Mã nhân viên';
 COMMENT ON COLUMN AR_ATTENDANCE_EMP_SPECIAL.START_DATE  IS 'Ngày bắt đầu';
 COMMENT ON COLUMN AR_ATTENDANCE_EMP_SPECIAL.END_DATE    IS 'Ngày kết thúc (NULL = không giới hạn)';
+COMMENT ON COLUMN AR_ATTENDANCE_EMP_SPECIAL.ALLOW_DAYS  IS 'Số ngày phép được sử dụng trong khoảng START_DATE ~ END_DATE';
 COMMENT ON COLUMN AR_ATTENDANCE_EMP_SPECIAL.CREATE_BY   IS 'Người tạo (PERSON_ID)';
 COMMENT ON COLUMN AR_ATTENDANCE_EMP_SPECIAL.CREATE_DATE IS 'Ngày tạo';
 COMMENT ON COLUMN AR_ATTENDANCE_EMP_SPECIAL.UPDATE_BY   IS 'Người cập nhật (PERSON_ID)';
@@ -34,6 +36,11 @@ CREATE SEQUENCE AR_ATTENDANCE_EMP_SPECIAL_SEQ
   START WITH 1
   INCREMENT BY 1
   NOCACHE;
+
+-- 2b. NẾU BẢNG ĐÃ ĐƯỢC TẠO TRƯỚC ĐÓ (chưa có cột ALLOW_DAYS) thì chỉ chạy 2 lệnh sau thay cho bước 1:
+-- ALTER TABLE AR_ATTENDANCE_EMP_SPECIAL ADD (ALLOW_DAYS NUMBER(7,2));
+-- COMMENT ON COLUMN AR_ATTENDANCE_EMP_SPECIAL.ALLOW_DAYS IS 'Số ngày phép được sử dụng trong khoảng START_DATE ~ END_DATE';
+--    Lưu ý: bản ghi cũ có ALLOW_DAYS = NULL được coi là 0 ngày -> cần nhập lại số ngày trên màn hình.
 
 -- 3. Menu & phân quyền:
 --    Thêm menu qua màn hình quản lý menu của hệ thống với

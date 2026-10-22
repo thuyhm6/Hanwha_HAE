@@ -4,6 +4,7 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 import org.apache.commons.lang.ObjectUtils;
 import org.springframework.stereotype.Repository;
@@ -61,6 +62,27 @@ public class ArAttendanceEmpSpecialDaoImpl extends SqlMapClientSupport implement
 
 	public int getEmpSpecialValidCnt(Object obj) {
 		return this.getCount("ar.attendanceEmpSpecial.getEmpSpecialValidCnt", obj);
+	}
+
+	public Map getEmpSpecialQuota(Object obj) {
+		try {
+			List list = this.queryForList("ar.attendanceEmpSpecial.getEmpSpecialQuota", obj);
+			if (list != null && list.size() > 0) {
+				return (Map) list.get(0);
+			}
+		} catch (SQLException e) {
+			e.printStackTrace();
+		}
+		return null;
+	}
+
+	public String getSpecialLeaveDays(Object obj) {
+		try {
+			return (String) this.queryForObject("ar.attendanceEmpSpecial.getSpecialLeaveDays", obj);
+		} catch (SQLException e) {
+			e.printStackTrace();
+		}
+		return "0";
 	}
 
 	public void insertEmpSpecial(Object obj) throws Exception {

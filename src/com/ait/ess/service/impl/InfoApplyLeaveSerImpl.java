@@ -1,5 +1,6 @@
 package com.ait.ess.service.impl;
 
+import java.math.BigDecimal;
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
@@ -89,20 +90,29 @@ public class InfoApplyLeaveSerImpl implements InfoApplyLeaveSer {
 	private ArAttendanceEmpSpecialSer arAttendanceEmpSpecialSer;
 
 	/**
-	 * Kiểm tra phép Nghỉ bổ sung đặc biệt (code 29): nhân viên phải có trong AR_ATTENDANCE_EMP_SPECIAL (còn hiệu lực tại ngày bắt đầu nghỉ)
+	 * Kiểm tra phép Nghỉ bổ sung đặc biệt (code 29):
+	 *  - nhân viên phải có trong AR_ATTENDANCE_EMP_SPECIAL (còn hiệu lực tại ngày bắt đầu nghỉ)
+	 *  - số ngày đã dùng trong khoảng START_DATE ~ END_DATE + số ngày xin lần này không vượt ALLOW_DAYS
 	 * @param applyTypeCode loại phép
 	 * @param personId nhân viên xin nghỉ
-	 * @param leaveFromDate ngày bắt đầu nghỉ (dd/MM/yyyy hoặc dd-MM-yyyy ...)
+	 * @param leaveFrom / leaveTo thời gian nghỉ (dd/MM/yyyy HH:mi hoặc dd-MM-yyyy HH:mi)
+	 * @param applyNo đơn đang được sửa (không tính vào số ngày đã dùng), null nếu thêm mới
+	 * @param pendingDays cộng dồn số ngày theo hạn mức trong cùng lần lưu (batch), null nếu lưu 1 đơn
 	 * @param empLabel tên/mã nhân viên hiển thị kèm thông báo (null nếu đơn cá nhân)
 	 */
-	private void checkSpecialLeaveAllowed(HttpServletRequest request, Object applyTypeCode, Object personId,
-			Object leaveFromDate, Object empLabel) throws CommonException {
+	private void checkSpecialLeaveAllowed(HttpServletRequest request, Object applyTypeCode, Object personId, Object cpnyId,
+			Object leaveFrom, Object leaveTo, Object applyNo, Map<String, BigDecimal> pendingDays, Object empLabel) throws CommonException {
 		if (!ArAttendanceEmpSpecialSer.SPECIAL_LEAVE_CODE.equals(applyTypeCode == null ? null : applyTypeCode.toString().trim())) {
 			return;
 		}
-		if (!arAttendanceEmpSpecialSer.isEmpSpecialAllowed(personId == null ? null : personId.toString(),
-				leaveFromDate == null ? null : leaveFromDate.toString())) {
-			String msg = TipMessage.getTipMessage("alert.message.ess.infoApply.notAllowSpecialLeave", request);//Bạn không được sử dụng loại phép này
+		String msg = arAttendanceEmpSpecialSer.checkSpecialLeaveQuota(request,
+				personId == null ? null : personId.toString(),
+				cpnyId == null ? null : cpnyId.toString(),
+				leaveFrom == null ? null : leaveFrom.toString(),
+				leaveTo == null ? null : leaveTo.toString(),
+				applyNo == null ? null : applyNo.toString(),
+				pendingDays);
+		if (msg != null) {
 			throw new CommonException(empLabel == null || "".equals(empLabel.toString().trim()) ? msg : empLabel + ": " + msg);
 		}
 	}
@@ -1398,9 +1408,11 @@ public class InfoApplyLeaveSerImpl implements InfoApplyLeaveSer {
 		List<LinkedHashMap<String, Object>> attendanceApplyInfoList = ObjectBindUtil.getRequestJsonData(jsonString);
 		// Nghỉ bổ sung đặc biệt: kiểm tra từng dòng trước khi lưu
 		if (attendanceApplyInfoList != null) {
+			// Cộng dồn số ngày của nhiều dòng cùng nhân viên/hạn mức trong lần lưu này
+			Map<String, BigDecimal> pendingDays = new HashMap<String, BigDecimal>();
 			for (LinkedHashMap<String, Object> row : attendanceApplyInfoList) {
-				checkSpecialLeaveAllowed(request, row.get("LEAVE_TYPE_CODE"), row.get("PERSON_ID"),
-						row.get("LEAVE_FROM_DATE"), row.get("LOCAL_NAME"));
+				checkSpecialLeaveAllowed(request, row.get("LEAVE_TYPE_CODE"), row.get("PERSON_ID"), admin.getCpnyId(),
+						row.get("LEAVE_FROM_TIME"), row.get("LEAVE_TO_TIME"), row.get("APPLY_NO"), pendingDays, row.get("LOCAL_NAME"));
 			}
 		}
 		Map paramMap = new LinkedHashMap() ;
@@ -6423,8 +6435,10 @@ public class InfoApplyLeaveSerImpl implements InfoApplyLeaveSer {
 		LinkedHashMap paramMap = this.getLinkedMapByRequest(request);
 		AdminBean admin = SessionUtil.getLoginUserFromSession(request);
 		// Nghỉ bổ sung đặc biệt: chặn nếu nhân viên không có trong danh sách được phép
-		checkSpecialLeaveAllowed(request, paramMap.get("APPLY_TYPE_CODE"), paramMap.get("PERSON_ID"),
-				paramMap.get("LEAVE_FROM_TIME"), null);
+		checkSpecialLeaveAllowed(request, paramMap.get("APPLY_TYPE_CODE"), paramMap.get("PERSON_ID"), admin.getCpnyId(),
+				StringUtil.checkNull(paramMap.get("LEAVE_FROM_TIME")) + " " + StringUtil.checkNull(paramMap.get("fromTime")),
+				StringUtil.checkNull(paramMap.get("LEAVE_TO_TIME")) + " " + StringUtil.checkNull(paramMap.get("toTime")),
+				null, null, null);
 
 		String affirmJsonString = request.getParameter("affirmJsonData");
 		List<LinkedHashMap<String, Object>> affirmList = ObjectBindUtil.getRequestJsonData(affirmJsonString);		

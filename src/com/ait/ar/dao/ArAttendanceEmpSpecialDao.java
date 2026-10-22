@@ -1,6 +1,7 @@
 package com.ait.ar.dao;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * Quản lý phép thêm cho nhân viên (Nghỉ bổ sung đặc biệt - APPLY_TYPE_CODE = 29)
@@ -29,6 +30,12 @@ public interface ArAttendanceEmpSpecialDao {
 
 	/** Đếm bản ghi còn hiệu lực của nhân viên (PERSON_ID, LEAVE_DATE) */
 	public int getEmpSpecialValidCnt(Object obj);
+
+	/** Hạn mức còn hiệu lực (ID, ALLOW_DAYS, USED_DAYS) của nhân viên tại ngày LEAVE_DATE; null nếu không có */
+	public Map getEmpSpecialQuota(Object obj);
+
+	/** Số ngày (chuỗi số) của 1 lần xin phép code 29 */
+	public String getSpecialLeaveDays(Object obj);
 
 	/** Thêm mới */
 	public void insertEmpSpecial(Object obj) throws Exception;

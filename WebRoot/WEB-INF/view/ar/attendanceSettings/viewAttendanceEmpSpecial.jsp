@@ -36,7 +36,7 @@ function f_delete_empSpecial(callback){
 function f_edit_empSpecial(id){
 	<c:if test="${toolbarInfo.UPDATER == '1'}">
 	$.pdialog.open("/ar/attendanceSettings/updateAttendanceEmpSpecialView?ID=" + id, "updateAttendanceEmpSpecialView",
-		"<spring:message code='ar.attendanceEmpSpecial.detail.edit'/>", {width:650, height:300, mask:true});
+		"<spring:message code='ar.attendanceEmpSpecial.detail.edit'/>", {width:650, height:340, mask:true});
 	</c:if>
 }
 </script>
@@ -73,7 +73,7 @@ function f_edit_empSpecial(id){
 <div class="pageContent">
 	<c:set value="dialog" var="add_tab"/>
 	<c:set value="650" var="add_width"/>
-	<c:set value="300" var="add_height"/>
+	<c:set value="340" var="add_height"/>
 	<c:set value="/ar/attendanceSettings/addAttendanceEmpSpecialView" var="add_Url"/>
 	<%-- rel riêng: tránh trùng id "_blank" với dialog lookup nhân viên (nếu trùng, chọn NV xong sẽ đóng luôn dialog thêm) --%>
 	<c:set value="addAttendanceEmpSpecialView" var="add_rel"/>
@@ -81,7 +81,7 @@ function f_edit_empSpecial(id){
 	<c:set value="javascript:f_delete_empSpecial(navTabAjaxDone);" var="delete_Url"/>
 	<c:set value="dialog" var="edit_tab"/>
 	<c:set value="650" var="edit_width"/>
-	<c:set value="300" var="edit_height"/>
+	<c:set value="340" var="edit_height"/>
 	<c:set value="/ar/attendanceSettings/updateAttendanceEmpSpecialView?ID={empSpecialId}" var="edit_Url"/>
 	<c:set value="updateAttendanceEmpSpecialView" var="edit_rel"/>
 	<%@ include file="/WEB-INF/view/inc/includeButton.jsp"%>
@@ -100,6 +100,8 @@ function f_edit_empSpecial(id){
 				<th width="140"><!-- Cell --><spring:message code="ar.attendanceEmpSpecial.col.cell"/></th>
 				<th width="100"><!-- Ngày bắt đầu --><spring:message code="ar.attendanceEmpSpecial.col.startDate"/></th>
 				<th width="100"><!-- Ngày kết thúc --><spring:message code="ar.attendanceEmpSpecial.col.endDate"/></th>
+				<th width="110"><!-- Số ngày phép được sử dụng --><spring:message code="ar.attendanceEmpSpecial.col.allowDays"/></th>
+				<th width="110"><!-- Số ngày phép đã sử dụng --><spring:message code="ar.attendanceEmpSpecial.col.usedDays"/></th>
 			</tr>
 		</thead>
 		<tbody>
@@ -115,6 +117,11 @@ function f_edit_empSpecial(id){
 					<td>${fn:escapeXml(item.CELL_NAME)}</td>
 					<td>${item.START_DATE}</td>
 					<td>${item.END_DATE}</td>
+					<td align="right"><fmt:formatNumber value="${empty item.ALLOW_DAYS ? 0 : item.ALLOW_DAYS}" maxFractionDigits="2"/></td>
+					<%-- Đã dùng vượt số ngày được phép -> tô đỏ để quản lý dễ phát hiện --%>
+					<td align="right" <c:if test="${item.USED_DAYS > (empty item.ALLOW_DAYS ? 0 : item.ALLOW_DAYS)}">style="color:red;font-weight:bold;"</c:if>>
+						<fmt:formatNumber value="${empty item.USED_DAYS ? 0 : item.USED_DAYS}" maxFractionDigits="2"/>
+					</td>
 				</tr>
 			</c:forEach>
 		</tbody>

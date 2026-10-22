@@ -1,5 +1,7 @@
 package com.ait.ar.service.impl;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.util.LinkedHashMap;
@@ -15,6 +17,7 @@ import org.springframework.stereotype.Service;
 
 import com.ait.ar.dao.ArAttendanceEmpSpecialDao;
 import com.ait.ar.service.ArAttendanceEmpSpecialSer;
+import com.ait.web.i18n.TipMessage;
 import com.ait.web.util.ObjectBindUtil;
 import com.ait.web.util.UiUtil;
 
@@ -63,6 +66,16 @@ public class ArAttendanceEmpSpecialSerImpl implements ArAttendanceEmpSpecialSer 
 		// Kiểm tra dữ liệu bắt buộc + ngày hợp lệ
 		if ("".equals(empId) || "".equals(startDate)) {
 			return SAVE_DATE_INVALID;
+		}
+		// Số ngày phép được sử dụng: bắt buộc, 0 ~ 99999.99, tối đa 2 chữ số thập phân
+		try {
+			BigDecimal allowDays = new BigDecimal(StringUtils.trimToEmpty((String) paramMap.get("ALLOW_DAYS")));
+			if (allowDays.signum() < 0 || allowDays.compareTo(new BigDecimal("99999.99")) > 0 || allowDays.scale() > 2) {
+				return SAVE_DAYS_INVALID;
+			}
+			paramMap.put("ALLOW_DAYS", allowDays.toPlainString());
+		} catch (NumberFormatException e) {
+			return SAVE_DAYS_INVALID;
 		}
 		try {
 			SimpleDateFormat sdf = new SimpleDateFormat("dd/MM/yyyy");
@@ -115,12 +128,86 @@ public class ArAttendanceEmpSpecialSerImpl implements ArAttendanceEmpSpecialSer 
 		}
 		LinkedHashMap paramMap = new LinkedHashMap();
 		paramMap.put("PERSON_ID", personId);
-		// Chuẩn hóa ngày về dd/MM/yyyy (màn hình batch dùng dấu '-')
+		paramMap.put("LEAVE_DATE", toLeaveDate(leaveDate));
+		return arAttendanceEmpSpecialDao.getEmpSpecialValidCnt(paramMap) > 0;
+	}
+
+	public String checkSpecialLeaveQuota(HttpServletRequest request, String personId, String cpnyId,
+			String leaveFrom, String leaveTo, String excludeApplyNo, Map<String, BigDecimal> pendingDays) {
+		if (StringUtils.isEmpty(personId)) {
+			return TipMessage.getTipMessage("alert.message.ess.infoApply.notAllowSpecialLeave", request);
+		}
+		String from = toLeaveDateTime(leaveFrom);
+		String to = toLeaveDateTime(leaveTo);
+
+		// Bản ghi hạn mức còn hiệu lực tại ngày bắt đầu nghỉ
+		LinkedHashMap paramMap = new LinkedHashMap();
+		paramMap.put("PERSON_ID", personId);
+		paramMap.put("LEAVE_DATE", toLeaveDate(from));
+		paramMap.put("EXCLUDE_APPLY_NO", StringUtils.trimToEmpty(excludeApplyNo));
+		Map quota = arAttendanceEmpSpecialDao.getEmpSpecialQuota(paramMap);
+		if (quota == null) {
+			return TipMessage.getTipMessage("alert.message.ess.infoApply.notAllowSpecialLeave", request);//Bạn không được sử dụng loại phép này
+		}
+
+		// Số ngày của lần xin phép này
+		LinkedHashMap daysMap = new LinkedHashMap();
+		daysMap.put("PERSON_ID", personId);
+		daysMap.put("CPNY_ID", cpnyId);
+		daysMap.put("LEAVE_FROM", from);
+		daysMap.put("LEAVE_TO", to);
+		BigDecimal requestDays = toDecimal(arAttendanceEmpSpecialDao.getSpecialLeaveDays(daysMap));
+
+		String quotaId = String.valueOf(quota.get("ID"));
+		BigDecimal allowDays = toDecimal(quota.get("ALLOW_DAYS"));
+		BigDecimal usedDays = toDecimal(quota.get("USED_DAYS"));
+		// Cộng thêm các dòng cùng hạn mức đã kiểm tra trong cùng lần lưu (màn hình batch)
+		if (pendingDays != null && pendingDays.get(quotaId) != null) {
+			usedDays = usedDays.add(pendingDays.get(quotaId));
+		}
+		// So sánh làm tròn 2 chữ số để tránh sai số chia giờ/ngày
+		if (usedDays.add(requestDays).setScale(2, RoundingMode.HALF_UP).compareTo(allowDays.setScale(2, RoundingMode.HALF_UP)) > 0) {
+			return TipMessage.getTipMessage("alert.message.ess.infoApply.specialLeaveExceeded", request)
+					.replace("{0}", fmt(allowDays))
+					.replace("{1}", fmt(usedDays))
+					.replace("{2}", fmt(requestDays));
+		}
+		if (pendingDays != null) {
+			BigDecimal pend = pendingDays.get(quotaId);
+			pendingDays.put(quotaId, (pend == null ? BigDecimal.ZERO : pend).add(requestDays));
+		}
+		return null;
+	}
+
+	// Chuẩn hóa ngày về dd/MM/yyyy (màn hình batch dùng dấu '-'); không hợp lệ -> rỗng (SQL dùng ngày hiện tại)
+	private String toLeaveDate(String leaveDate) {
 		String date = StringUtils.trimToEmpty(leaveDate).replace('-', '/');
 		if (date.length() >= 10) {
 			date = date.substring(0, 10);
 		}
-		paramMap.put("LEAVE_DATE", date.matches("\\d{2}/\\d{2}/\\d{4}") ? date : "");
-		return arAttendanceEmpSpecialDao.getEmpSpecialValidCnt(paramMap) > 0;
+		return date.matches("\\d{2}/\\d{2}/\\d{4}") ? date : "";
+	}
+
+	// Chuẩn hóa ngày giờ về dd/MM/yyyy HH:mi[:ss]
+	private String toLeaveDateTime(String leaveDateTime) {
+		return StringUtils.trimToEmpty(leaveDateTime).replace('-', '/').replaceAll("\\s+", " ");
+	}
+
+	private BigDecimal toDecimal(Object value) {
+		String s = value == null ? "" : value.toString().trim();
+		if ("".equals(s)) {
+			return BigDecimal.ZERO;
+		}
+		try {
+			return new BigDecimal(s);
+		} catch (NumberFormatException e) {
+			return BigDecimal.ZERO;
+		}
+	}
+
+	// Hiển thị số ngày: tối đa 2 chữ số thập phân, bỏ số 0 thừa
+	private String fmt(BigDecimal value) {
+		BigDecimal v = value.setScale(2, RoundingMode.HALF_UP).stripTrailingZeros();
+		return v.signum() == 0 ? "0" : v.toPlainString();
 	}
 }

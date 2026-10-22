@@ -43,6 +43,14 @@ function f_save_updateEmpSpecial(form){
 				<dt><!-- Ngày kết thúc --><spring:message code="ar.attendanceEmpSpecial.col.endDate"/>:</dt>
 				<dd><input id="updateEmpSpecial_END_DATE" name="END_DATE" type="text" class="Wdate" readonly size="20" value="${empSpecialInfo.END_DATE}" onClick="WdatePicker({dateFmt:'dd/MM/yyyy',lang:'en'})"/></dd>
 			</dl>
+			<dl>
+				<dt><!-- Số ngày phép được sử dụng --><spring:message code="ar.attendanceEmpSpecial.col.allowDays"/>:</dt>
+				<dd><input name="ALLOW_DAYS" type="text" class="number required" min="0" max="99999.99" size="20" value="${empSpecialInfo.ALLOW_DAYS}"/></dd>
+			</dl>
+			<dl>
+				<dt><!-- Số ngày phép đã sử dụng --><spring:message code="ar.attendanceEmpSpecial.col.usedDays"/>:</dt>
+				<dd><input type="text" readonly size="20" value="<fmt:formatNumber value='${empty empSpecialInfo.USED_DAYS ? 0 : empSpecialInfo.USED_DAYS}' maxFractionDigits='2' groupingUsed='false'/>"/></dd>
+			</dl>
 		</div>
 		<div class="formBar">
 			<ul>

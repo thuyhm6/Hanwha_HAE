@@ -18,6 +18,31 @@
 		</isNotEmpty>
 	</sql>
 
+	<!--
+		Số ngày phép Nghỉ bổ sung đặc biệt (code 29) đã sử dụng trong khoảng START_DATE ~ END_DATE (rỗng = 9999/12/31) của bản ghi S.
+		- Ngày = APPLY_LENGTH (giờ) / số giờ làm việc trong ngày (AR_GET_DAY_HOURS, mặc định 8)
+		- Chỉ tính đơn còn hiệu lực: bỏ đơn bị từ chối / hủy (14014310, 14014309)
+		- EXCLUDE_APPLY_NO: bỏ qua đơn đang được sửa (màn hình batch)
+	-->
+	<sql id="usedDaysSub">
+		<![CDATA[
+			(SELECT NVL(SUM(E.APPLY_LENGTH / NVL(NULLIF(AR_GET_DAY_HOURS(E.PERSON_ID, TO_CHAR(E.LEAVE_FROM_TIME, 'YYYY/MM/DD')), 0), 8)), 0)
+			   FROM ESS_LEAVE_APPLY_TB E, HR_EMPLOYEE HE
+			  WHERE HE.EMPID = S.EMPID
+			    AND E.PERSON_ID = HE.PERSON_ID
+			    AND E.LEAVE_TYPE_CODE = '29'
+			    AND E.ACTIVITY = '1'
+			    AND NVL(E.CONFIRM_FLAG, '0') = '1'
+			    AND NVL(E.AFFIRM_FLAG, '0') NOT IN ('14014310', '14014309')
+			    AND E.LEAVE_FROM_TIME >= S.START_DATE
+			    AND E.LEAVE_FROM_TIME < NVL(S.END_DATE + 1, DATE '9999-12-31')
+		]]>
+		<isNotEmpty prepend="AND" property="EXCLUDE_APPLY_NO">
+			<![CDATA[ E.APPLY_NO <> #EXCLUDE_APPLY_NO:VARCHAR# ]]>
+		</isNotEmpty>
+		<![CDATA[ ) ]]>
+	</sql>
+
 	<!-- Danh sách nhân viên được phép thêm -->
 	<!-- remapResults: phân trang (OracleDialect) thêm cột ROWNUM_, tránh cache metadata cột giữa các lần chạy -->
 	<select id="getEmpSpecialList" parameterClass="linkMap" resultClass="linkMap" remapResults="true">
@@ -32,7 +57,13 @@
 			       GET_DEPT_NAME(GET_DEPT_NO_BY_LEVEL(H.DEPTNO, H.CPNY_ID, '3'), #interLanguage:VARCHAR#) PART_NAME,
 			       GET_DEPT_NAME(GET_DEPT_NO_BY_LEVEL(H.DEPTNO, H.CPNY_ID, '4'), #interLanguage:VARCHAR#) CELL_NAME,
 			       TO_CHAR(S.START_DATE, 'DD/MM/YYYY') START_DATE,
-			       TO_CHAR(S.END_DATE, 'DD/MM/YYYY') END_DATE
+			       TO_CHAR(S.END_DATE, 'DD/MM/YYYY') END_DATE,
+			       S.ALLOW_DAYS,
+			       ROUND(
+		]]>
+		<include refid="usedDaysSub"/>
+		<![CDATA[
+			       , 2) USED_DAYS
 			  FROM AR_ATTENDANCE_EMP_SPECIAL S, HR_EMPLOYEE H
 			 WHERE S.EMPID = H.EMPID(+)
 		]]>
@@ -55,7 +86,13 @@
 			       GET_DEPT_NAME(GET_DEPT_NO_BY_LEVEL(H.DEPTNO, H.CPNY_ID, '3'), #interLanguage:VARCHAR#) PART_NAME,
 			       GET_DEPT_NAME(GET_DEPT_NO_BY_LEVEL(H.DEPTNO, H.CPNY_ID, '4'), #interLanguage:VARCHAR#) CELL_NAME,
 			       TO_CHAR(S.START_DATE, 'DD/MM/YYYY') START_DATE,
-			       TO_CHAR(S.END_DATE, 'DD/MM/YYYY') END_DATE
+			       TO_CHAR(S.END_DATE, 'DD/MM/YYYY') END_DATE,
+			       S.ALLOW_DAYS,
+			       ROUND(
+		]]>
+		<include refid="usedDaysSub"/>
+		<![CDATA[
+			       , 2) USED_DAYS
 			  FROM AR_ATTENDANCE_EMP_SPECIAL S, HR_EMPLOYEE H
 			 WHERE S.EMPID = H.EMPID(+)
 			   AND S.ID = #ID:VARCHAR#
@@ -105,16 +142,48 @@
 		]]>
 	</select>
 
+	<!-- Hạn mức của nhân viên (PERSON_ID) tại ngày LEAVE_DATE: ID, số ngày được phép, số ngày đã dùng (trừ đơn EXCLUDE_APPLY_NO) -->
+	<select id="getEmpSpecialQuota" parameterClass="linkMap" resultClass="linkMap">
+		<![CDATA[
+			SELECT S.ID,
+			       NVL(S.ALLOW_DAYS, 0) ALLOW_DAYS,
+		]]>
+		<include refid="usedDaysSub"/>
+		<![CDATA[
+			       USED_DAYS
+			  FROM AR_ATTENDANCE_EMP_SPECIAL S, HR_EMPLOYEE H
+			 WHERE S.EMPID = H.EMPID
+			   AND H.PERSON_ID = #PERSON_ID:VARCHAR#
+			   AND NVL(TO_DATE(#LEAVE_DATE:VARCHAR#, 'DD/MM/YYYY'), TRUNC(SYSDATE))
+			       BETWEEN S.START_DATE AND NVL(S.END_DATE, DATE '9999-12-31')
+			 ORDER BY S.START_DATE DESC
+		]]>
+	</select>
+
+	<!-- Số ngày của 1 lần xin phép code 29 (cùng công thức GET_AR_LEAVE_LENGTH lúc lưu đơn). LEAVE_FROM/LEAVE_TO: 'DD/MM/YYYY HH24:MI' -->
+	<select id="getSpecialLeaveDays" parameterClass="linkMap" resultClass="java.lang.String">
+		<![CDATA[
+			SELECT TO_CHAR(NVL(GET_AR_LEAVE_LENGTH(#PERSON_ID:VARCHAR#, #CPNY_ID:VARCHAR#,
+			                       TO_DATE(#LEAVE_FROM:VARCHAR#, 'DD/MM/YYYY HH24:MI:SS'),
+			                       TO_DATE(#LEAVE_TO:VARCHAR#, 'DD/MM/YYYY HH24:MI:SS'), '29'), 0)
+			               / NVL(NULLIF(AR_GET_DAY_HOURS(#PERSON_ID:VARCHAR#,
+			                       TO_CHAR(TO_DATE(#LEAVE_FROM:VARCHAR#, 'DD/MM/YYYY HH24:MI:SS'), 'YYYY/MM/DD')), 0), 8),
+			               'FM9999990.0000', 'NLS_NUMERIC_CHARACTERS=''.,''')
+			  FROM DUAL
+		]]>
+	</select>
+
 	<!-- Thêm mới -->
 	<insert id="insertEmpSpecial" parameterClass="linkMap">
 		<![CDATA[
 			INSERT INTO AR_ATTENDANCE_EMP_SPECIAL
-				(ID, EMPID, START_DATE, END_DATE, CREATE_BY, CREATE_DATE)
+				(ID, EMPID, START_DATE, END_DATE, ALLOW_DAYS, CREATE_BY, CREATE_DATE)
 			VALUES
 				(TO_CHAR(AR_ATTENDANCE_EMP_SPECIAL_SEQ.NEXTVAL),
 				 #EMPID:VARCHAR#,
 				 TO_DATE(#START_DATE:VARCHAR#, 'DD/MM/YYYY'),
 				 TO_DATE(#END_DATE:VARCHAR#, 'DD/MM/YYYY'),
+				 TO_NUMBER(#ALLOW_DAYS:VARCHAR#, '9999990.99', 'NLS_NUMERIC_CHARACTERS=''.,'''),
 				 #CREATED_BY:VARCHAR#,
 				 SYSDATE)
 		]]>
@@ -127,6 +196,7 @@
 			   SET EMPID       = #EMPID:VARCHAR#,
 			       START_DATE  = TO_DATE(#START_DATE:VARCHAR#, 'DD/MM/YYYY'),
 			       END_DATE    = TO_DATE(#END_DATE:VARCHAR#, 'DD/MM/YYYY'),
+			       ALLOW_DAYS  = TO_NUMBER(#ALLOW_DAYS:VARCHAR#, '9999990.99', 'NLS_NUMERIC_CHARACTERS=''.,'''),
 			       UPDATE_BY   = #UPDATED_BY:VARCHAR#,
 			       UPDATE_DATE = SYSDATE
 			 WHERE ID = #ID:VARCHAR#

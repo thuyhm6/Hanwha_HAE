@@ -44,6 +44,10 @@ function f_save_addEmpSpecial(form){
 				<dt><!-- Ngày kết thúc --><spring:message code="ar.attendanceEmpSpecial.col.endDate"/>:</dt>
 				<dd><input id="addEmpSpecial_END_DATE" name="END_DATE" type="text" class="Wdate" readonly size="20" onClick="WdatePicker({dateFmt:'dd/MM/yyyy',lang:'en'})"/></dd>
 			</dl>
+			<dl>
+				<dt><!-- Số ngày phép được sử dụng --><spring:message code="ar.attendanceEmpSpecial.col.allowDays"/>:</dt>
+				<dd><input name="ALLOW_DAYS" type="text" class="number required" min="0" max="99999.99" size="20"/></dd>
+			</dl>
 		</div>
 		<div class="formBar">
 			<ul>

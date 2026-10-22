@@ -109,6 +109,9 @@ public class ArAttendanceEmpSpecialCtroller {
 			case ArAttendanceEmpSpecialSer.SAVE_OVERLAP:
 				key = "ar.attendanceEmpSpecial.alert.overlap";
 				break;
+			case ArAttendanceEmpSpecialSer.SAVE_DAYS_INVALID:
+				key = "ar.attendanceEmpSpecial.alert.daysInvalid";
+				break;
 			default:
 				key = isAdd ? "alert.message.add_fail" : "alert.message.update_fail";
 			}
