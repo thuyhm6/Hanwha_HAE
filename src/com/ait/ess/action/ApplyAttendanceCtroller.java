@@ -54,6 +54,7 @@ import org.springframework.web.multipart.MultipartHttpServletRequest;
 import org.springframework.web.multipart.commons.CommonsMultipartResolver;
 import org.springframework.web.portlet.ModelAndView;
 
+import com.ait.ar.service.ArAttendanceEmpSpecialSer;
 import com.ait.ar.service.AttendanceKeeperSer;
 import com.ait.ar.service.DynamicGroupSer;
 import com.ait.ar.service.ItemsSer;
@@ -98,6 +99,8 @@ public class ApplyAttendanceCtroller{
 
 	@Autowired
 	private EmpInfoSer empInfoSer;
+	@Autowired
+	private ArAttendanceEmpSpecialSer arAttendanceEmpSpecialSer;
 	@Autowired
 	private EssEmpInfoSer essEmpInfoSer;
 	@Autowired
@@ -3248,6 +3251,14 @@ public class ApplyAttendanceCtroller{
 
 		Map<String, Object> map = new HashMap<String, Object>();
 		String apply_type = request.getParameter("apply_type");
+		// Nghỉ bổ sung đặc biệt: chỉ nhân viên có trong AR_ATTENDANCE_EMP_SPECIAL (còn hiệu lực) mới được chọn
+		if (ArAttendanceEmpSpecialSer.SPECIAL_LEAVE_CODE.equals(apply_type)) {
+			if (!arAttendanceEmpSpecialSer.isEmpSpecialAllowed(request.getParameter("PERSON_ID"), request.getParameter("LEAVE_DATE"))) {
+				map.put("statusCode", "300");
+				map.put("message", TipMessage.getTipMessage("alert.message.ess.infoApply.notAllowSpecialLeave", request));//Bạn không được sử dụng loại phép này
+			}
+			return map;
+		}
 		String returnString = this.infoApplyLeaveSer.getSex(request);
 		//产假、哺乳假、流产假、产期检查假
 		if(!("1325".equals(returnString)||"14013823".equals(returnString))&&"16415".equals(apply_type)){

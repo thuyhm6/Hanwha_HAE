@@ -31,6 +31,7 @@ import com.ait.ess.service.InfoApplyLeaveSer;
 import com.ait.ess.service.InfoApplySer;
 import com.ait.pa.dao.tempsale.PaTempSalesDAO;
 import com.ait.ar.dao.ItemsDao;
+import com.ait.ar.service.ArAttendanceEmpSpecialSer;
 import com.ait.sys.bean.AdminBean;
 import com.ait.web.i18n.TipMessage;
 import com.ait.web.messages.Messages;
@@ -84,7 +85,28 @@ public class InfoApplyLeaveSerImpl implements InfoApplyLeaveSer {
 	private InfoApplySer  infoApplySer ;
 	@Autowired
 	private ItemsDao ItemsDao;
-	
+	@Autowired
+	private ArAttendanceEmpSpecialSer arAttendanceEmpSpecialSer;
+
+	/**
+	 * Kiểm tra phép Nghỉ bổ sung đặc biệt (code 29): nhân viên phải có trong AR_ATTENDANCE_EMP_SPECIAL (còn hiệu lực tại ngày bắt đầu nghỉ)
+	 * @param applyTypeCode loại phép
+	 * @param personId nhân viên xin nghỉ
+	 * @param leaveFromDate ngày bắt đầu nghỉ (dd/MM/yyyy hoặc dd-MM-yyyy ...)
+	 * @param empLabel tên/mã nhân viên hiển thị kèm thông báo (null nếu đơn cá nhân)
+	 */
+	private void checkSpecialLeaveAllowed(HttpServletRequest request, Object applyTypeCode, Object personId,
+			Object leaveFromDate, Object empLabel) throws CommonException {
+		if (!ArAttendanceEmpSpecialSer.SPECIAL_LEAVE_CODE.equals(applyTypeCode == null ? null : applyTypeCode.toString().trim())) {
+			return;
+		}
+		if (!arAttendanceEmpSpecialSer.isEmpSpecialAllowed(personId == null ? null : personId.toString(),
+				leaveFromDate == null ? null : leaveFromDate.toString())) {
+			String msg = TipMessage.getTipMessage("alert.message.ess.infoApply.notAllowSpecialLeave", request);//Bạn không được sử dụng loại phép này
+			throw new CommonException(empLabel == null || "".equals(empLabel.toString().trim()) ? msg : empLabel + ": " + msg);
+		}
+	}
+
 	/**
 	 * 员工信息查询(Employee Information Management)
 	 * @param request
@@ -1374,6 +1396,13 @@ public class InfoApplyLeaveSerImpl implements InfoApplyLeaveSer {
 		String jsonString = request.getParameter("jsonData");
 		Map paramMapo = ObjectBindUtil.getRequestParamData(request);
 		List<LinkedHashMap<String, Object>> attendanceApplyInfoList = ObjectBindUtil.getRequestJsonData(jsonString);
+		// Nghỉ bổ sung đặc biệt: kiểm tra từng dòng trước khi lưu
+		if (attendanceApplyInfoList != null) {
+			for (LinkedHashMap<String, Object> row : attendanceApplyInfoList) {
+				checkSpecialLeaveAllowed(request, row.get("LEAVE_TYPE_CODE"), row.get("PERSON_ID"),
+						row.get("LEAVE_FROM_DATE"), row.get("LOCAL_NAME"));
+			}
+		}
 		Map paramMap = new LinkedHashMap() ;
 		paramMap.put("attendanceApplyInfoList", attendanceApplyInfoList);
 		paramMap.put("paramMapo", paramMapo);
@@ -6392,8 +6421,11 @@ public class InfoApplyLeaveSerImpl implements InfoApplyLeaveSer {
 	@SuppressWarnings("unchecked")
 	public int addLeaveApplySST(HttpServletRequest request) throws Exception {
 		LinkedHashMap paramMap = this.getLinkedMapByRequest(request);
-		AdminBean admin = SessionUtil.getLoginUserFromSession(request);		
-		
+		AdminBean admin = SessionUtil.getLoginUserFromSession(request);
+		// Nghỉ bổ sung đặc biệt: chặn nếu nhân viên không có trong danh sách được phép
+		checkSpecialLeaveAllowed(request, paramMap.get("APPLY_TYPE_CODE"), paramMap.get("PERSON_ID"),
+				paramMap.get("LEAVE_FROM_TIME"), null);
+
 		String affirmJsonString = request.getParameter("affirmJsonData");
 		List<LinkedHashMap<String, Object>> affirmList = ObjectBindUtil.getRequestJsonData(affirmJsonString);		
 		paramMap.put("APPLY_LEAVE_FLAG", request.getParameter("APPLY_FLAG"));

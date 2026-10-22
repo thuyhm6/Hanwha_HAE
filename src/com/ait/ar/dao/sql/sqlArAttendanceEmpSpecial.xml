@@ -1,0 +1,142 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!DOCTYPE sqlMap
+	PUBLIC "-//iBATIS.com//DTD SQL Map 2.0//EN"
+	"http://www.ibatis.com/dtd/sql-map-2.dtd">
+<!-- Quản lý phép thêm cho nhân viên (Nghỉ bổ sung đặc biệt - APPLY_TYPE_CODE = 29) -->
+<sqlMap namespace="ar.attendanceEmpSpecial">
+
+	<!-- Điều kiện tìm kiếm dùng chung cho danh sách và đếm -->
+	<sql id="whereEmpSpecial">
+		<isNotEmpty prepend="AND" property="EMPID">
+			<![CDATA[ UPPER(S.EMPID) LIKE '%' || UPPER(#EMPID:VARCHAR#) || '%' ]]>
+		</isNotEmpty>
+		<isNotEmpty prepend="AND" property="LOCAL_NAME">
+			<![CDATA[ UPPER(H.LOCAL_NAME) LIKE '%' || UPPER(#LOCAL_NAME:VARCHAR#) || '%' ]]>
+		</isNotEmpty>
+		<isNotEmpty prepend="AND" property="POST_GRADE_NO">
+			<![CDATA[ H.POST_GRADE_NO = #POST_GRADE_NO:VARCHAR# ]]>
+		</isNotEmpty>
+	</sql>
+
+	<!-- Danh sách nhân viên được phép thêm -->
+	<!-- remapResults: phân trang (OracleDialect) thêm cột ROWNUM_, tránh cache metadata cột giữa các lần chạy -->
+	<select id="getEmpSpecialList" parameterClass="linkMap" resultClass="linkMap" remapResults="true">
+		<![CDATA[
+			SELECT S.ID,
+			       S.EMPID,
+			       H.PERSON_ID,
+			       H.LOCAL_NAME,
+			       H.POST_GRADE_NO,
+			       GET_GLOBAL_NAME(H.POST_GRADE_NO, #interLanguage:VARCHAR#) POST_GRADE_NAME,
+			       GET_DEPT_NAME(GET_DEPT_NO_BY_LEVEL(H.DEPTNO, H.CPNY_ID, '2'), #interLanguage:VARCHAR#) TEAM_NAME,
+			       GET_DEPT_NAME(GET_DEPT_NO_BY_LEVEL(H.DEPTNO, H.CPNY_ID, '3'), #interLanguage:VARCHAR#) PART_NAME,
+			       GET_DEPT_NAME(GET_DEPT_NO_BY_LEVEL(H.DEPTNO, H.CPNY_ID, '4'), #interLanguage:VARCHAR#) CELL_NAME,
+			       TO_CHAR(S.START_DATE, 'DD/MM/YYYY') START_DATE,
+			       TO_CHAR(S.END_DATE, 'DD/MM/YYYY') END_DATE
+			  FROM AR_ATTENDANCE_EMP_SPECIAL S, HR_EMPLOYEE H
+			 WHERE S.EMPID = H.EMPID(+)
+		]]>
+		<include refid="whereEmpSpecial"/>
+		<![CDATA[
+			 ORDER BY S.EMPID, S.START_DATE DESC
+		]]>
+	</select>
+
+	<!-- Chi tiết 1 bản ghi theo ID (dialog chỉnh sửa) -->
+	<select id="getEmpSpecialInfo" parameterClass="linkMap" resultClass="linkMap">
+		<![CDATA[
+			SELECT S.ID,
+			       S.EMPID,
+			       H.PERSON_ID,
+			       H.LOCAL_NAME,
+			       H.POST_GRADE_NO,
+			       GET_GLOBAL_NAME(H.POST_GRADE_NO, #interLanguage:VARCHAR#) POST_GRADE_NAME,
+			       GET_DEPT_NAME(GET_DEPT_NO_BY_LEVEL(H.DEPTNO, H.CPNY_ID, '2'), #interLanguage:VARCHAR#) TEAM_NAME,
+			       GET_DEPT_NAME(GET_DEPT_NO_BY_LEVEL(H.DEPTNO, H.CPNY_ID, '3'), #interLanguage:VARCHAR#) PART_NAME,
+			       GET_DEPT_NAME(GET_DEPT_NO_BY_LEVEL(H.DEPTNO, H.CPNY_ID, '4'), #interLanguage:VARCHAR#) CELL_NAME,
+			       TO_CHAR(S.START_DATE, 'DD/MM/YYYY') START_DATE,
+			       TO_CHAR(S.END_DATE, 'DD/MM/YYYY') END_DATE
+			  FROM AR_ATTENDANCE_EMP_SPECIAL S, HR_EMPLOYEE H
+			 WHERE S.EMPID = H.EMPID(+)
+			   AND S.ID = #ID:VARCHAR#
+		]]>
+	</select>
+
+	<!-- Đếm số bản ghi -->
+	<select id="getEmpSpecialListCn" parameterClass="linkMap" resultClass="java.lang.Integer">
+		<![CDATA[
+			SELECT COUNT(1)
+			  FROM AR_ATTENDANCE_EMP_SPECIAL S, HR_EMPLOYEE H
+			 WHERE S.EMPID = H.EMPID(+)
+		]]>
+		<include refid="whereEmpSpecial"/>
+	</select>
+
+	<!-- Kiểm tra nhân viên tồn tại (đang làm việc hoặc không) -->
+	<select id="getEmpCnt" parameterClass="linkMap" resultClass="java.lang.Integer">
+		<![CDATA[
+			SELECT COUNT(1) FROM HR_EMPLOYEE H WHERE H.EMPID = #EMPID:VARCHAR#
+		]]>
+	</select>
+
+	<!-- Kiểm tra trùng khoảng thời gian của cùng 1 nhân viên -->
+	<select id="getEmpSpecialOverlapCnt" parameterClass="linkMap" resultClass="java.lang.Integer">
+		<![CDATA[
+			SELECT COUNT(1)
+			  FROM AR_ATTENDANCE_EMP_SPECIAL S
+			 WHERE S.EMPID = #EMPID:VARCHAR#
+			   AND S.START_DATE <= NVL(TO_DATE(#END_DATE:VARCHAR#, 'DD/MM/YYYY'), DATE '9999-12-31')
+			   AND NVL(S.END_DATE, DATE '9999-12-31') >= TO_DATE(#START_DATE:VARCHAR#, 'DD/MM/YYYY')
+		]]>
+		<isNotEmpty prepend="AND" property="ID">
+			<![CDATA[ S.ID <> #ID:VARCHAR# ]]>
+		</isNotEmpty>
+	</select>
+
+	<!-- Kiểm tra nhân viên (theo PERSON_ID) có được dùng phép Nghỉ bổ sung đặc biệt tại ngày LEAVE_DATE (mặc định: hôm nay) -->
+	<select id="getEmpSpecialValidCnt" parameterClass="linkMap" resultClass="java.lang.Integer">
+		<![CDATA[
+			SELECT COUNT(1)
+			  FROM AR_ATTENDANCE_EMP_SPECIAL S, HR_EMPLOYEE H
+			 WHERE S.EMPID = H.EMPID
+			   AND H.PERSON_ID = #PERSON_ID:VARCHAR#
+			   AND NVL(TO_DATE(#LEAVE_DATE:VARCHAR#, 'DD/MM/YYYY'), TRUNC(SYSDATE))
+			       BETWEEN S.START_DATE AND NVL(S.END_DATE, DATE '9999-12-31')
+		]]>
+	</select>
+
+	<!-- Thêm mới -->
+	<insert id="insertEmpSpecial" parameterClass="linkMap">
+		<![CDATA[
+			INSERT INTO AR_ATTENDANCE_EMP_SPECIAL
+				(ID, EMPID, START_DATE, END_DATE, CREATE_BY, CREATE_DATE)
+			VALUES
+				(TO_CHAR(AR_ATTENDANCE_EMP_SPECIAL_SEQ.NEXTVAL),
+				 #EMPID:VARCHAR#,
+				 TO_DATE(#START_DATE:VARCHAR#, 'DD/MM/YYYY'),
+				 TO_DATE(#END_DATE:VARCHAR#, 'DD/MM/YYYY'),
+				 #CREATED_BY:VARCHAR#,
+				 SYSDATE)
+		]]>
+	</insert>
+
+	<!-- Cập nhật -->
+	<update id="updateEmpSpecial" parameterClass="linkMap">
+		<![CDATA[
+			UPDATE AR_ATTENDANCE_EMP_SPECIAL
+			   SET EMPID       = #EMPID:VARCHAR#,
+			       START_DATE  = TO_DATE(#START_DATE:VARCHAR#, 'DD/MM/YYYY'),
+			       END_DATE    = TO_DATE(#END_DATE:VARCHAR#, 'DD/MM/YYYY'),
+			       UPDATE_BY   = #UPDATED_BY:VARCHAR#,
+			       UPDATE_DATE = SYSDATE
+			 WHERE ID = #ID:VARCHAR#
+		]]>
+	</update>
+
+	<!-- Xóa -->
+	<delete id="deleteEmpSpecial" parameterClass="linkMap">
+		<![CDATA[
+			DELETE FROM AR_ATTENDANCE_EMP_SPECIAL WHERE ID = #ID:VARCHAR#
+		]]>
+	</delete>
+</sqlMap>

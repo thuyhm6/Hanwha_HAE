@@ -50,6 +50,10 @@ $(document).ready(function(){
 		   		return false;
 			}
 		}
+		//Nghỉ bổ sung đặc biệt: kiểm tra lại theo ngày bắt đầu nghỉ
+		if(applyTypeCode == '29' && !checkSpecialLeave_SST()){
+			return false;
+		}
 		if(applyTypeCode == '124851'){
 				alertMsg.error('<spring:message code="ga.affirmApplyGeneralAffairs.businesscancel" />');//个人婚假最多5天!
 		   		return false;
@@ -229,11 +233,39 @@ $(document).ready(function(){
 				 }
 			});
 		}
+		//Nghỉ bổ sung đặc biệt: chỉ nhân viên trong danh sách AR_ATTENDANCE_EMP_SPECIAL mới được chọn
+		if('29' == id){
+			checkSpecialLeave_SST();
+		}
 		if(id == '14015956'){
 			alertMsg.info('<spring:message code="alert.message.ess.changQiBingJia" />');//休假最小指是1天
 	}
 	});
 });
+
+//Kiểm tra quyền dùng phép Nghỉ bổ sung đặc biệt (code 29); không hợp lệ -> báo lỗi + bỏ chọn loại phép
+function checkSpecialLeave_SST(){
+	var allowed = true;
+	$.ajax({
+		 cache: false,
+		 type: 'post',
+		 async:false,
+		 url: "/ess/infoApplyAttendance/getLeaveDateSST",
+		 data: [{ name: 'apply_type', value: '29' },
+		        { name: 'PERSON_ID', value: '${LoginUser.adminID}' },
+		        { name: 'LEAVE_DATE', value: $("#LEAVE_FROM_TIME",navTab.getCurrentPanel()).val() }],
+		 dataType:"json",
+		 success: function(data) {
+			if(data.statusCode == 300){
+				allowed = false;
+				alertMsg.error(data.message);
+				$("select[name='APPLY_TYPE_CODE']",navTab.getCurrentPanel()).val('');
+			}
+		 },
+		 error: DWZ.ajaxError
+	});
+	return allowed;
+}
 
 function composeLeaveTime(){
 	$("#fromTime",navTab.getCurrentPanel()).val($("#fromTime_shi",navTab.getCurrentPanel()).val() + ":" + $("#fromTime_fen",navTab.getCurrentPanel()).val());

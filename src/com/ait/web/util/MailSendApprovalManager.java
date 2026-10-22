@@ -14,9 +14,11 @@ import hanwha.neo.branch.ss.org.service.NeoOrgWsProxy;
 
 import java.io.File;
 import java.rmi.RemoteException;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 
 import javax.activation.FileDataSource;
@@ -121,9 +123,39 @@ public class MailSendApprovalManager {
 	 * @param response
 	 * @return boolean
 	 */
-	@SuppressWarnings("unchecked")
 	public boolean sendAffirmInfoEmailApproval(HttpServletRequest request){
+		return this.sendAffirmInfoEmailApproval(request, null, false);
+	}
+
+	/**
+	 *  Chỉ đồng bộ các đơn có APPLY_NO nằm trong applyNos (phân tách bằng dấu phẩy).
+	 *  applyNos rỗng/null -> không gửi gì, tránh đồng bộ nhầm dữ liệu lịch sử.
+	 * @param request
+	 * @param applyNos
+	 * @return boolean
+	 */
+	public boolean sendAffirmInfoEmailApproval(HttpServletRequest request, String applyNos){
+		return this.sendAffirmInfoEmailApproval(request, applyNos, true);
+	}
+
+	@SuppressWarnings("unchecked")
+	private boolean sendAffirmInfoEmailApproval(HttpServletRequest request, String applyNos, boolean filterByApplyNo){
 		boolean resultBool = false;
+		Set<String> applyNoSet = null;
+		if(filterByApplyNo){
+			applyNoSet = new HashSet<String>();
+			if(applyNos != null){
+				for(String no : applyNos.split(",")){
+					String trimmed = no.replace("'", "").trim();
+					if(trimmed.length() > 0){
+						applyNoSet.add(trimmed);
+					}
+				}
+			}
+			if(applyNoSet.isEmpty()){
+				return resultBool;
+			}
+		}
 		// 1. Cấu hình JVM (Vẫn giữ để đảm bảo các thư viện khác nếu có dùng thì hiểu)
 		System.setProperty("https.protocols", "TLSv1.2");
 		System.setProperty("jdk.tls.client.protocols", "TLSv1.2");
@@ -139,6 +171,9 @@ public class MailSendApprovalManager {
 			if(sendList != null){
 				for(int i=0;i<sendList.size();i++){
 					Map approvalMap = (Map) sendList.get(i);
+					if(applyNoSet != null && !applyNoSet.contains(StringUtil.checkNull(approvalMap.get("APPLY_NO")).trim())){
+						continue;
+					}
 					List approverList = (List) approvalMap.get("affirmList");
 					List receiverList = (List) approvalMap.get("receiverList");
 					List fileList = (List) approvalMap.get("fileList");

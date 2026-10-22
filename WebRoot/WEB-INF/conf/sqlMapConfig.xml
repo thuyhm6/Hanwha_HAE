@@ -86,6 +86,7 @@
 	<sqlMap resource="com/ait/ar/dao/sql/sqlArCardRecord.xml" />
 	<sqlMap resource="com/ait/ar/dao/sql/sqlArAnnualLeave.xml" />
 	<sqlMap resource="com/ait/ar/dao/sql/sqlArAnnualStandard.xml" />
+	<sqlMap resource="com/ait/ar/dao/sql/sqlArAttendanceEmpSpecial.xml" />
 	<sqlMap resource="com/ait/ar/dao/sql/sqlArAdjustRest.xml" />
 	<sqlMap resource="com/ait/ar/dao/sql/sqlArCardAssociate.xml" />
 	<sqlMap resource="com/ait/ar/dao/sql/sqlArReadCard.xml" />

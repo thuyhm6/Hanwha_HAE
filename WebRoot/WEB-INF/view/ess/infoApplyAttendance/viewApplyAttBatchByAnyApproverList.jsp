@@ -63,7 +63,7 @@ function init_ess3469(){
 	var ids= document.getElementsByName("BATCH_LEAVE");
 	for(var i=0;i<ids.length;i++){
 			var index = ids[i].id.substring(12);
-			callength(index);
+			callength(index, true);
 	}
 }
 function getLeaveTypeCode_ess3469(){
@@ -130,7 +130,7 @@ function initEditFun_ess3469(){
 	var ids= document.getElementsByName("BATCH_LEAVE");
 	for(var i=0;i<ids.length;i++){
 			var index = ids[i].id.substring(12);
-			callength(index);
+			callength(index, true);
 	}
 }
 function saveApplyAttenanceBatchInfo(){
@@ -201,6 +201,10 @@ function saveApplyAttenanceBatchInfo(){
 				//判定可优化 直接调用 CHECK_LEAVE_TIME_SPC_法人  函数，或者去后台调函数，像个人考勤申请那样
 				if(sysPersonId == null||sysPersonId==''){
 					alertMsg.error("<spring:message code='ar.viewarcardrecord.title.empidnotnull' />");//社号不能为空
+					return false;
+				}
+				//Nghỉ bổ sung đặc biệt: kiểm tra lại trước khi lưu
+				if(!checkSpecialLeave_ess3469(index)){
 					return false;
 				}
 				if($("#AFFIRM_FLAG_"+index,navTab.getCurrentPanel()).val()!='14014308' && $("#AFFIRM_FLAG_"+index,navTab.getCurrentPanel()).val()!=''){
@@ -607,7 +611,7 @@ $('.orderList tbody tr td:[sysLog="lookUp"]').editable({type:'lookUp',
 		this.editing = false;
 	}
 });
-function callength(index){
+function callength(index, isInit){
 	var personId = $("#EMPID_" + index,navTab.getCurrentPanel()).attr('sysPersonId');
 	var leaveTypeCode=$("#LEAVE_TYPE_CODE_"+index,navTab.getCurrentPanel()).val();
 	var leaveFromDate=$("#FROM_DATE_"+index,navTab.getCurrentPanel()).html() +" "+ $("#FROM_TIME_"+index,navTab.getCurrentPanel()).html();
@@ -623,6 +627,10 @@ function callength(index){
 	if(leaveTypeCode == '14015956'){
 		alertMsg.info('<spring:message code="alert.message.ess.changQiBingJia" />');//休假最小指是1天
 }
+	//Nghỉ bổ sung đặc biệt: chỉ nhân viên trong danh sách AR_ATTENDANCE_EMP_SPECIAL mới được chọn
+	if(!isInit && '29' == leaveTypeCode && personId != null && personId != ''){
+		checkSpecialLeave_ess3469(index);
+	}
 	if('27' == leaveTypeCode || '16415' == leaveTypeCode || '28' == leaveTypeCode || '482' == leaveTypeCode || '141474' == leaveTypeCode){
 		$.ajax({
 			 cache: false,
@@ -714,6 +722,34 @@ function callength(index){
 	getAffirmor_ess3469(index);
 	getAttendanceInformation(index);
 }
+//Kiểm tra quyền dùng phép Nghỉ bổ sung đặc biệt (code 29) của nhân viên dòng index; không hợp lệ -> báo lỗi + bỏ loại phép
+function checkSpecialLeave_ess3469(index){
+	var allowed = true;
+	if($("#LEAVE_TYPE_CODE_" + index,navTab.getCurrentPanel()).val() != '29'){
+		return allowed;
+	}
+	var leaveFromDate = $("#FROM_DATE_" + index,navTab.getCurrentPanel()).html();
+	$.ajax({
+		 cache: false,
+		 type: 'post',
+		 async:false,
+		 url: "/ess/infoApplyAttendance/getLeaveDateSST",
+		 data: [{ name: 'apply_type', value: '29' },
+		        { name: 'PERSON_ID', value: $("#EMPID_" + index,navTab.getCurrentPanel()).attr('sysPersonId') },
+		        { name: 'LEAVE_DATE', value: leaveFromDate.substring(0,1) == "<" ? '' : $.trim(leaveFromDate) }],
+		 dataType:"json",
+		 success: function(data) {
+			if(data.statusCode == 300){
+				allowed = false;
+				alertMsg.error(data.message);
+				$("#LEAVE_TYPE_CODE_" + index,navTab.getCurrentPanel()).val('');
+				$("#LEAVE_TYPE_CODE_NAME_" + index,navTab.getCurrentPanel()).html('');
+			}
+		 },
+		 error: DWZ.ajaxError
+	});
+	return allowed;
+}
 function submitKeyClick_applyAttenance(obj,index){
 	var empid=obj;
 	var personIdStr="applyAttendanceApprover";
@@ -738,6 +774,7 @@ function submitKeyClick_applyAttenance(obj,index){
 					$("#SHIFT_NAME_" + index,navTab.getCurrentPanel()).html(jsonObject.shiftName);
 					$("#SHIFT_NO_NAME_" + index,navTab.getCurrentPanel()).html(jsonObject.shiftNoName);
 					$("#END_PROBATION_DATE_" + index,navTab.getCurrentPanel()).val(jsonObject.END_PROBATION_DATE);
+					checkSpecialLeave_ess3469(index);//đổi nhân viên -> kiểm tra lại phép Nghỉ bổ sung đặc biệt
 					getAffirmor_ess3469(index);
 				} ;
 				getAttendanceInformation(index);

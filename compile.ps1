@@ -33,6 +33,19 @@ $tomcatJars = @(
 # incremental (partial file list) compile.
 $cp = (($tomcatJars + $libJars + @($outDir)) -join ";")
 
+# Copy non-Java resources (iBatis sqlmap .xml, .properties, ...) that are new or changed,
+# since WEB-INF/classes is no longer tracked in git and javac does not copy them.
+$copied = 0
+Get-ChildItem $srcDir -Recurse -File | Where-Object { $_.Extension -ne '.java' } | ForEach-Object {
+    $target = Join-Path $outDir ($_.FullName.Substring($srcDir.Length + 1))
+    if ($Full -or -not (Test-Path $target) -or ((Get-Item $target).LastWriteTime -lt $_.LastWriteTime)) {
+        New-Item -ItemType Directory -Force -Path (Split-Path $target) | Out-Null
+        Copy-Item $_.FullName $target -Force
+        $copied++
+    }
+}
+if ($copied -gt 0) { Write-Host "Copied $copied resource file(s)." }
+
 $allSources = Get-ChildItem $srcDir -Recurse -Filter *.java
 
 if ($Full) {
