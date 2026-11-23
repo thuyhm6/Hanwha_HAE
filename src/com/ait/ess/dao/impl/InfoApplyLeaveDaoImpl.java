@@ -3832,7 +3832,29 @@ public class InfoApplyLeaveDaoImpl extends SqlMapClientSupport implements InfoAp
 			}
 		return returnInt;
 	}
-	
+
+	/**
+	 * Gom MISDOCID (đã gửi Cleverse) của đơn sắp bị sửa vào map[CANCEL_MISDOCID_LIST],
+	 * để service hủy trên Cleverse sau khi transaction commit.
+	 */
+	@SuppressWarnings("unchecked")
+	private void collectCancelMisDocId(Map map, Map personMap){
+		try{
+			Map applyMap = (Map) this.queryForObject("ess.infoApplyLeave.selectMisDocIdByApplyNo", personMap);
+			String misDocId = applyMap == null ? "" : StringUtil.checkNull(applyMap.get("MISDOCID"));
+			if(misDocId.length() > 0){
+				List cancelList = (List) map.get(MailSendApprovalManager.CANCEL_MISDOCID_LIST);
+				if(cancelList == null){
+					cancelList = new ArrayList();
+					map.put(MailSendApprovalManager.CANCEL_MISDOCID_LIST, cancelList);
+				}
+				cancelList.add(misDocId);
+			}
+		}catch(Exception e){
+			e.printStackTrace();
+		}
+	}
+
 	/**
 	 * 保存考勤申请信息(可添加删除审批者)
 	 * 
@@ -3890,13 +3912,10 @@ public class InfoApplyLeaveDaoImpl extends SqlMapClientSupport implements InfoAp
             		}
             		
             		/*查找需要修改的申请,然后取消掉eagleoffice里面的待审批信息*/
-            		try{
-	            		Map applyMap = (Map) this.queryForObject("ess.infoApplyLeave.selectMisDocIdByApplyNo", personMap);
-	            		mailSendApprovalManager.cancelApproval(StringUtil.checkNull(applyMap.get("MISDOCID")), "");
-            		}catch(Exception e){
-            			e.printStackTrace();
-            		}
-            		
+            		// Chỉ gom MISDOCID cũ; service sẽ hủy trên Cleverse SAU khi transaction commit
+            		// (không gọi web service trong lúc đang giữ transaction/khóa dòng)
+            		collectCancelMisDocId(map, personMap);
+
             		this.insert("ess.infoApplyLeave.updateLeaveApplyInfoForBatch",personMap);
                 	
         			if(personMap.get("LEAVE_FROM_TIME").toString().equals(personMap.get("LEAVE_TO_TIME").toString())){

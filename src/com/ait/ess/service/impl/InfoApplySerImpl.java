@@ -39,6 +39,7 @@ import com.ait.sys.bean.AdminBean;
 import com.ait.web.i18n.TipMessage;
 import com.ait.web.util.CommonException;
 import com.ait.web.util.DateUtil;
+import com.ait.web.util.MailSendApprovalManager;
 import com.ait.web.util.ObjectBindUtil;
 import com.ait.web.util.SessionUtil;
 import com.ait.web.util.StringUtil;
@@ -64,6 +65,8 @@ public class InfoApplySerImpl implements InfoApplySer {
 
 	@Autowired
 	private InfoApplyDao infoApplyDao;
+	@Autowired
+	private MailSendApprovalManager mailSendApprovalManager;
 	@Autowired
 	private InfoApplyLeaveDao infoApplyLeaveDao;
 	@Autowired
@@ -7194,6 +7197,8 @@ public class InfoApplySerImpl implements InfoApplySer {
 		paramMap.put("otApplyAffirmList", otApplyAffirmList);
 		paramMap.put("paramMapo", paramMapo);
 		returnNum = this.infoApplyDao.saveOtApplyAffirmForBatch(paramMap);
+		// Transaction DAO đã commit -> giờ mới hủy văn bản cũ trên Cleverse
+		this.mailSendApprovalManager.cancelApprovals((List) paramMap.get(MailSendApprovalManager.CANCEL_MISDOCID_LIST), "");
 		return returnNum;
 	}
 	

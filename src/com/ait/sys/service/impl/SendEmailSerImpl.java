@@ -17,9 +17,11 @@ import java.io.OutputStream;
 import java.rmi.RemoteException;
 import java.text.DecimalFormat;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 import javax.servlet.http.HttpServletRequest;
 
@@ -685,22 +687,30 @@ public class SendEmailSerImpl implements SendEmailSer{
 	 * HAE待审批发送到eagleoffice审批箱
 	 */
 	public List getAffirmInfoEmailApproval(HttpServletRequest request){
+		return this.getAffirmInfoEmailApproval(request, null);
+	}
+
+	/**
+	 * HAE: lấy đơn chờ gửi sang Clever.
+	 * applyNoList khác rỗng -> chỉ lấy các đơn này (lọc ngay trong SQL, không lấy toàn bộ rồi mới lọc).
+	 */
+	public List getAffirmInfoEmailApproval(HttpServletRequest request, List applyNoList){
 		/*获得web service服务*/
 		NeoOrgWsProxy neoOrgWsProxy = mailSendApprovalManager.getNeoOrgWsProxy();
 		List applyList = new ArrayList();
-		try {
-			OrgUserVO[] orgUser = neoOrgWsProxy.searchUserByEmpolyeeNo("20100196");
-			if (orgUser.length <= 0) {
-				return applyList;
-			}
+		// Bỏ lời gọi kiểm tra kết nối searchUserByEmpolyeeNo("20100196") mỗi lần đồng bộ:
+		// nếu Cleverse lỗi mạng thì fillCleverUserKey trả về false và dừng ngay bên dưới.
+		{
 			LinkedHashMap paramMap = ObjectBindUtil.getRequestParamData(request);
-			
+			if(applyNoList != null && !applyNoList.isEmpty()){
+				paramMap.put("APPLY_NO_LIST", applyNoList);
+			}
+
 			//读取模板信息
-			String basePath = request.getSession().getServletContext().getRealPath("/");
 			String template = MailManager.readTemplate("approvalInfo");
 			Map replaceMap = new LinkedHashMap();
 			applyList= this.sendEmailDao.getWaitSendApplyInfoList(paramMap);
-			
+
 			if(applyList != null){
 				for(int i=0;i<applyList.size();i++){
 					StringBuffer tempContent = new StringBuffer();
@@ -708,43 +718,12 @@ public class SendEmailSerImpl implements SendEmailSer{
 					Map applyMap = (Map) applyList.get(i);
 					paramMap.put("APPLY_NO", applyMap.get("APPLY_NO"));
 					List affirmList = this.sendEmailDao.getAffirmListByApplyNo(paramMap);
-					if(affirmList != null){
-						for(int j = 0; j<affirmList.size();j++){
-							Map affirmMap = (Map) affirmList.get(j);
-							try {
-								OrgUserVO[] orgUsers = neoOrgWsProxy.searchUserByEmpolyeeNo((String)affirmMap.get("AFFIRM_EMPID"));
-								if (orgUsers.length <= 0) {
-									continue;
-								}
-								affirmMap.put("Userkey", orgUsers[0].getUserKey());
-							} catch (WsException e) {
-								// TODO Auto-generated catch block
-								e.printStackTrace();
-							} catch (RemoteException e) {
-								// TODO Auto-generated catch block
-								e.printStackTrace();
-							}
-						}
-					}
 					List receiverList = this.sendEmailDao.getReceiverListByApplyNo(paramMap);
-					if(receiverList != null){
-						for(int j = 0; j<receiverList.size();j++){
-							Map receiverMap = (Map) receiverList.get(j);
-							try {
-								OrgUserVO[] orgUsers = neoOrgWsProxy.searchUserByEmpolyeeNo((String)receiverMap.get("AFFIRM_EMPID"));
-								if (orgUsers.length <= 0) {
-									continue;
-								}
-								String userKey = orgUsers[0].getUserKey();
-								receiverMap.put("Userkey", orgUsers[0].getUserKey());
-							} catch (WsException e) {
-								// TODO Auto-generated catch block
-								e.printStackTrace();
-							} catch (RemoteException e) {
-								// TODO Auto-generated catch block
-								e.printStackTrace();
-							}
-						}
+					if(!this.fillCleverUserKey(neoOrgWsProxy, affirmList)
+							|| !this.fillCleverUserKey(neoOrgWsProxy, receiverList)){
+						// Cleverse lỗi mạng/timeout: không gửi gì trong lần này (giống kiểm tra kết nối cũ)
+						logger.error("getAffirmInfoEmailApproval: Cleverse không phản hồi, dừng đồng bộ");
+						return new ArrayList();
 					}
 					if("21".equals(StringUtil.checkNull(applyMap.get("APPLY_TYPE_NO")))){
 						paramMap.put("APPLY_TYPE", "LEAVE_APPLY");
@@ -794,20 +773,68 @@ public class SendEmailSerImpl implements SendEmailSer{
 					applyMap.put("receiverList", receiverList);
 				}
 			}
-		} catch (WsException e) {
-			// TODO Auto-generated catch block
-			e.printStackTrace();
-		} catch (RemoteException e) {
-			// TODO Auto-generated catch block
-			e.printStackTrace();
 		}
-		
-		
-		
 		return applyList;
-		
+
 	}
-	
+
+	/* Cache EMPID -> userKey Cleverse dùng chung toàn ứng dụng (service là singleton) */
+	private static final long USER_KEY_TTL_MS = 60L * 60 * 1000;       // có userKey: 1 giờ
+	private static final long USER_KEY_EMPTY_TTL_MS = 10L * 60 * 1000; // không có trên Cleverse: 10 phút
+	private static final int USER_KEY_CACHE_MAX = 5000;                // chặn cache phình to
+	private final ConcurrentHashMap<String, CachedUserKey> cleverUserKeyCache = new ConcurrentHashMap<String, CachedUserKey>();
+
+	private static class CachedUserKey {
+		final String userKey;
+		final long expireAt;
+		CachedUserKey(String userKey, long ttl){
+			this.userKey = userKey;
+			this.expireAt = System.currentTimeMillis() + ttl;
+		}
+	}
+
+	/**
+	 * Gán "Userkey" (Cleverse) cho từng người trong list theo AFFIRM_EMPID, dùng cache cấp ứng dụng.
+	 * Lỗi nghiệp vụ -> bỏ qua người đó (không cache, lần sau thử lại).
+	 * @return false nếu gặp lỗi mạng/timeout (caller nên dừng đồng bộ), true nếu bình thường
+	 */
+	private boolean fillCleverUserKey(NeoOrgWsProxy neoOrgWsProxy, List personList){
+		if(personList == null){
+			return true;
+		}
+		for(int j = 0; j<personList.size();j++){
+			Map personMap = (Map) personList.get(j);
+			String empId = StringUtil.checkNull(personMap.get("AFFIRM_EMPID"));
+			if(empId.length() == 0){
+				continue;
+			}
+			CachedUserKey cached = cleverUserKeyCache.get(empId);
+			String userKey;
+			if(cached != null && cached.expireAt > System.currentTimeMillis()){
+				userKey = cached.userKey;
+			}else{
+				try {
+					OrgUserVO[] orgUsers = neoOrgWsProxy.searchUserByEmpolyeeNo(empId);
+					userKey = (orgUsers == null || orgUsers.length <= 0) ? "" : StringUtil.checkNull(orgUsers[0].getUserKey());
+					if(cleverUserKeyCache.size() >= USER_KEY_CACHE_MAX){
+						cleverUserKeyCache.clear();
+					}
+					cleverUserKeyCache.put(empId, new CachedUserKey(userKey, userKey.length() > 0 ? USER_KEY_TTL_MS : USER_KEY_EMPTY_TTL_MS));
+				} catch (Exception e) {
+					logger.error("searchUserByEmpolyeeNo error, EMPID=" + empId, e);
+					if(MailSendApprovalManager.isNetworkError(e)){
+						return false;
+					}
+					continue;
+				}
+			}
+			if(userKey.length() > 0){
+				personMap.put("Userkey", userKey);
+			}
+		}
+		return true;
+	}
+
 	/**
 	 * 获取需要在eagleoffice里面取消申请的信息
 	 * @param request
@@ -816,23 +843,37 @@ public class SendEmailSerImpl implements SendEmailSer{
 	public List getNeedCancelApprovalInfo(HttpServletRequest request,String type){
 		
 		LinkedHashMap paramMap = ObjectBindUtil.getRequestParamData(request);
+		// Sửa lỗi cũ: trước đây cắt bỏ ký tự cuối khi chọn >= 2 đơn ("101,102" -> "101,10")
+		List<String> applyNoList = new ArrayList<String>();
 		String[] paramData = request.getParameterValues(type);
-		String applyNos = "";
-		for (int i = 0; i < paramData.length; i++) {
-			if(applyNos.length() == 0){
-				applyNos += paramData[i];
-			}else{
-				applyNos += "," + paramData[i];
+		if(paramData != null){
+			for (int i = 0; i < paramData.length; i++) {
+				addSplitValues(applyNoList, paramData[i]);
 			}
 		}
-		if(paramData.length > 1){
-			applyNos = applyNos.substring(0, applyNos.length() - 1);
+		if(applyNoList.isEmpty()){
+			return new ArrayList();
 		}
-		paramMap.put("APPLY_NOS", applyNos);
-		
+		paramMap.put("APPLY_NO_LIST", applyNoList);
+
 		List resultList = this.sendEmailDao.getNeedCancelApprovalInfo(paramMap);
-		
+
 		return resultList;
+	}
+
+	/**
+	 * Tách chuỗi theo dấu phẩy, bỏ dấu nháy/khoảng trắng, thêm vào list (không trùng).
+	 */
+	private static void addSplitValues(List<String> target, Object value){
+		if(value == null){
+			return;
+		}
+		for(String s : value.toString().split(",")){
+			String v = s.replace("'", "").trim();
+			if(v.length() > 0 && !target.contains(v)){
+				target.add(v);
+			}
+		}
 	}
 	
 	/**
@@ -988,36 +1029,27 @@ public class SendEmailSerImpl implements SendEmailSer{
 			jsonString = request.getParameter("jsonData") ;
 			dataList = ObjectBindUtil.getRequestJsonData(jsonString) ;
 		}
+		// Bind bằng danh sách (iterate) thay cho $APPLY_NOS$/$BATCH_NOS$;
+		// sửa lỗi cũ cắt bỏ ký tự cuối khi có >= 2 phần tử.
+		List<String> valueList = new ArrayList<String>();
 		if("only".equals(type)){
-			paramMap.put("APPLY_NOS", paramMap.get("APPLY_NO"));
-		}else if("single".equals(type)){
-			String applyNos = "";
-			for(int i = 0;i<dataList.size();i++){
-				Map tempMap = (Map)dataList.get(i);
-				if(applyNos.length() == 0){
-					applyNos += tempMap.get("APPLY_NO");
-				}else{
-					applyNos += "," + tempMap.get("APPLY_NO");
-				}
-			}
-			if(applyNos.indexOf(",") != -1){
-				applyNos = applyNos.substring(0, applyNos.length() - 1);
-			}
-			paramMap.put("APPLY_NOS", applyNos);
+			addSplitValues(valueList, paramMap.get("APPLY_NO"));
 		}else{
-			String batchNos = "";
-			for(int i = 0;i<dataList.size();i++){
-				Map tempMap = (Map)dataList.get(i);
-				if(batchNos.length() == 0){
-					batchNos += tempMap.get("BATCH_NO");
-				}else{
-					batchNos += "," + tempMap.get("BATCH_NO");
+			String key = "single".equals(type) ? "APPLY_NO" : "BATCH_NO";
+			if(dataList != null){
+				for(int i = 0;i<dataList.size();i++){
+					Map tempMap = (Map)dataList.get(i);
+					addSplitValues(valueList, tempMap == null ? null : tempMap.get(key));
 				}
 			}
-			if(batchNos.indexOf(",") != -1){
-				batchNos = batchNos.substring(0, batchNos.length() - 1);
-			}
-			paramMap.put("BATCH_NOS", batchNos);
+		}
+		if(valueList.isEmpty()){
+			return new ArrayList();
+		}
+		if("only".equals(type) || "single".equals(type)){
+			paramMap.put("APPLY_NO_LIST", valueList);
+		}else{
+			paramMap.put("BATCH_NO_LIST", valueList);
 		}
 		resultList = this.sendEmailDao.getNeedCancelApprovaledInfo(paramMap,type);
 		

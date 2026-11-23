@@ -28,6 +28,26 @@ public class SendEmailDaoImpl extends SqlMapClientSupport implements SendEmailDa
 	 * @param Object
 	 * @return List
 	 */
+	public String getDbSysdate() {
+		try {
+			return (String) this.queryForObject("sys.endEmail.getDbSysdate");
+		} catch (SQLException e) {
+			e.printStackTrace();
+		}
+		return null;
+	}
+
+	@SuppressWarnings("unchecked")
+	public List getNewWaitSendApplyNos(Object obj) {
+		List returnList = new ArrayList();
+		try {
+			returnList = this.queryForList("sys.endEmail.getNewWaitSendApplyNos", obj);
+		} catch (SQLException e) {
+			e.printStackTrace();
+		}
+		return returnList;
+	}
+
 	@SuppressWarnings("unchecked")
 	public List getWaitSendApplyInfoList(Object obj) {
 		List returnList = new ArrayList() ;

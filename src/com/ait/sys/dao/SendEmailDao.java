@@ -36,5 +36,12 @@ public interface SendEmailDao {
 	@SuppressWarnings("unchecked")
 	public List getSendDataInfoList(Object object, String target);
 	public String updateAttendace(Object object);
-	
+
+	/** Thời điểm hiện tại của DB (YYYYMMDDHH24MISS) */
+	public String getDbSysdate();
+
+	/** APPLY_NO các đơn chờ gửi Clever do user hiện tại vừa tạo/cập nhật kể từ FROM_TIME */
+	@SuppressWarnings("unchecked")
+	public List getNewWaitSendApplyNos(Object object);
+
 }

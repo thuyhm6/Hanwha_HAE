@@ -14,6 +14,7 @@ import hanwha.neo.branch.ss.org.service.NeoOrgWsProxy;
 
 import java.io.File;
 import java.rmi.RemoteException;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -44,7 +45,7 @@ import com.ait.sys.service.SendEmailSer;
 public class MailSendApprovalManager {
 	
 	private static final Logger logger = Logger.getLogger(MailSendApprovalManager.class);
-	// ================= [Thầy Thủy] BẮT ĐẦU CẤU HÌNH TẠI ĐÂY =================
+	// ================= [Mr. Thủy] BẮT ĐẦU CẤU HÌNH TẠI ĐÂY =================
     // Khối static này sẽ chạy đầu tiên khi Server khởi động Class này
     static {
         try {
@@ -70,7 +71,7 @@ public class MailSendApprovalManager {
             e.printStackTrace();
         }
     }
-    // ================= [Thầy Thủy] KẾT THÚC CẤU HÌNH =================
+    // ================= [Mr. Thủy] KẾT THÚC CẤU HÌNH =================
 	private HtmlEmail mailSender;
 			
 	private String PASS = "通过";
@@ -116,7 +117,18 @@ public class MailSendApprovalManager {
     private SendEmailSer sendEmailSer;
     @Autowired
     private SendEmailDao sendEmailDao;
-	
+
+    /** Key trong Map: danh sách MISDOCID cần hủy trên Cleverse, DAO gom lại, service hủy sau khi commit */
+    public static final String CANCEL_MISDOCID_LIST = "CANCEL_MISDOCID_LIST";
+
+    /** Timeout (ms) mỗi lần gọi web service Cleverse */
+    private static final int WS_TIMEOUT_MS = 20000;
+
+    /* Proxy dùng chung (tạo 1 lần), tránh mỗi lời gọi lại khởi tạo Locator/cấu hình Axis */
+    private volatile ApprovalServiceProxy approvalServiceProxy;
+    private volatile NeoOrgWsProxy neoOrgWsProxy;
+    private volatile NeoSloWsProxy neoSloWsProxy;
+
 	/**
 	 *  获取需要发送待审批信息的审批者，发送到eagleoffice
 	 * @param request
@@ -136,6 +148,61 @@ public class MailSendApprovalManager {
 	 */
 	public boolean sendAffirmInfoEmailApproval(HttpServletRequest request, String applyNos){
 		return this.sendAffirmInfoEmailApproval(request, applyNos, true);
+	}
+
+	/**
+	 *  Lấy mốc thời gian DB trước khi lưu đơn. Gọi TRƯỚC service lưu đơn,
+	 *  sau đó truyền kết quả vào sendNewAffirmInfoEmailApproval / sendNewCreatedAffirmInfoEmailApproval.
+	 * @return YYYYMMDDHH24MISS, null nếu không bật đồng bộ hoặc lỗi
+	 */
+	public String getApprovalSyncStartTime(){
+		if(!"1".equals(APPROVAL_SEND_FLAG)){
+			return null;
+		}
+		try{
+			return sendEmailDao.getDbSysdate();
+		}catch(Exception e){
+			logger.error("getApprovalSyncStartTime error", e);
+			return null;
+		}
+	}
+
+	/**
+	 *  Chỉ đồng bộ sang Clever các đơn mà user hiện tại vừa TẠO hoặc CẬP NHẬT kể từ startTime
+	 *  (vd. lưu đơn, sửa đơn, lưu đơn hàng loạt). Không gửi lại các đơn gửi lỗi trước đó.
+	 */
+	public boolean sendNewAffirmInfoEmailApproval(HttpServletRequest request, String startTime){
+		return this.sendNewAffirmInfoEmailApproval(request, startTime, false);
+	}
+
+	/**
+	 *  Chỉ đồng bộ sang Clever các đơn mà user hiện tại vừa TẠO MỚI kể từ startTime
+	 *  (dùng cho thao tác phê duyệt: không gửi các đơn cũ chỉ vì được cập nhật trạng thái).
+	 */
+	public boolean sendNewCreatedAffirmInfoEmailApproval(HttpServletRequest request, String startTime){
+		return this.sendNewAffirmInfoEmailApproval(request, startTime, true);
+	}
+
+	@SuppressWarnings("unchecked")
+	private boolean sendNewAffirmInfoEmailApproval(HttpServletRequest request, String startTime, boolean createdOnly){
+		if(!"1".equals(APPROVAL_SEND_FLAG) || StringUtil.checkNull(startTime).length() == 0){
+			return false;
+		}
+		LinkedHashMap paramMap = ObjectBindUtil.getRequestParamData(request);
+		paramMap.put("FROM_TIME", startTime);
+		paramMap.put("CREATED_ONLY", createdOnly ? "1" : "0");
+		List applyNoList = sendEmailDao.getNewWaitSendApplyNos(paramMap);
+		if(applyNoList == null || applyNoList.isEmpty()){
+			return false;
+		}
+		StringBuilder applyNos = new StringBuilder();
+		for(int i = 0; i < applyNoList.size(); i++){
+			if(applyNos.length() > 0){
+				applyNos.append(",");
+			}
+			applyNos.append(StringUtil.checkNull(applyNoList.get(i)));
+		}
+		return this.sendAffirmInfoEmailApproval(request, applyNos.toString());
 	}
 
 	@SuppressWarnings("unchecked")
@@ -167,7 +234,9 @@ public class MailSendApprovalManager {
         
         System.out.println("DEBUG: Đã đăng ký TLS12SocketFactory: " + factoryClass);
 		if("1".equals(APPROVAL_SEND_FLAG)){
-			List sendList = sendEmailSer.getAffirmInfoEmailApproval(request);
+			// Lọc APPLY_NO ngay trong SQL -> không phải dựng dữ liệu/gọi web service cho các đơn không liên quan
+			List sendList = sendEmailSer.getAffirmInfoEmailApproval(request,
+					applyNoSet == null ? null : new ArrayList<String>(applyNoSet));
 			if(sendList != null){
 				for(int i=0;i<sendList.size();i++){
 					Map approvalMap = (Map) sendList.get(i);
@@ -180,12 +249,20 @@ public class MailSendApprovalManager {
 					String title = (String) approvalMap.get("TITLE");
 					String content = (String) approvalMap.get("content");
 					String misDocId = (String) approvalMap.get("MISDOCID");
-					boolean sendResult = this.sendApproval(title, content,misDocId, approverList,receiverList,fileList);
-					if(sendResult){
-						Map paramMap = new LinkedHashMap();
-						paramMap.put("APPLY_NO", StringUtil.checkNull(approvalMap.get("APPLY_NO")));
-						this.sendEmailDao.updateApplySendFlag(paramMap);
+					try{
+						this.doSendApproval(title, content,misDocId, approverList,receiverList,fileList);
+					}catch(Exception e){
+						logger.error("submitApproval error, APPLY_NO=" + approvalMap.get("APPLY_NO"), e);
+						if(isNetworkError(e)){
+							// Cleverse không phản hồi: dừng luôn, không để mỗi đơn còn lại chờ timeout
+							logger.error("Cleverse không phản hồi, dừng gửi các đơn còn lại (" + (sendList.size() - i - 1) + ")");
+							break;
+						}
+						continue;
 					}
+					Map paramMap = new LinkedHashMap();
+					paramMap.put("APPLY_NO", StringUtil.checkNull(approvalMap.get("APPLY_NO")));
+					this.sendEmailDao.updateApplySendFlag(paramMap);
 				}
 				resultBool = true;
 			}
@@ -249,12 +326,7 @@ public class MailSendApprovalManager {
 		if("1".equals(APPROVAL_SEND_FLAG)){
 			List cacelList = sendEmailSer.getNeedCancelApprovalInfo(request,type);
 			if(cacelList != null){
-				for(int i=0;i<cacelList.size();i++){
-					Map cancelMap = (Map) cacelList.get(i);
-					String misDocId = (String) cancelMap.get("MISDOCID");
-					String comment = " ";//(String) cancelMap.get("REMARK")
-					this.cancelApproval(misDocId, comment);
-				}
+				this.cancelApprovalList(cacelList, " ");
 				resultBool = true;
 			}
 		}
@@ -273,50 +345,86 @@ public class MailSendApprovalManager {
 		if("1".equals(APPROVAL_SEND_FLAG)){
 			List cacelList = sendEmailSer.getNeedCancelApprovaledInfo(request,type);
 			if(cacelList != null){
-				for(int i=0;i<cacelList.size();i++){
-					Map cancelMap = (Map) cacelList.get(i);
-					String misDocId = (String) cancelMap.get("MISDOCID");
-					String comment = "Approval in the HR system has been completed!";
-					this.cancelApproval(misDocId, comment);
-				}
+				this.cancelApprovalList(cacelList, "Approval in the HR system has been completed!");
 				resultBool = true;
 			}
 		}
 		return resultBool;
 	}
-    
+
+	/**
+	 * Hủy trên Cleverse các văn bản trong list (mỗi phần tử là Map có MISDOCID).
+	 * Bỏ qua MISDOCID rỗng; gặp lỗi mạng/timeout thì dừng luôn (không chờ timeout cho từng văn bản).
+	 */
+	@SuppressWarnings("unchecked")
+	private void cancelApprovalList(List cancelList, String comment){
+		List misDocIds = new ArrayList();
+		for(int i=0;i<cancelList.size();i++){
+			Map cancelMap = (Map) cancelList.get(i);
+			misDocIds.add(cancelMap == null ? "" : StringUtil.checkNull(cancelMap.get("MISDOCID")));
+		}
+		this.cancelApprovals(misDocIds, comment);
+	}
+
+	/**
+	 * Hủy nhiều văn bản trên Cleverse theo danh sách MISDOCID (gọi SAU khi transaction lưu đơn đã commit).
+	 * Bỏ qua MISDOCID rỗng/trùng; gặp lỗi mạng/timeout thì dừng luôn.
+	 */
+	@SuppressWarnings("unchecked")
+	public void cancelApprovals(List misDocIds, String comment){
+		if(!"1".equals(APPROVAL_SEND_FLAG) || misDocIds == null || misDocIds.isEmpty()){
+			return;
+		}
+		Set<String> done = new HashSet<String>();
+		for(int i=0;i<misDocIds.size();i++){
+			String misDocId = StringUtil.checkNull(misDocIds.get(i)).trim();
+			if(misDocId.length() == 0 || !done.add(misDocId)){
+				continue;
+			}
+			try{
+				this.doCancelApproval(misDocId, comment);
+			}catch(Exception e){
+				logger.error("cancelApproval error, MISDOCID=" + misDocId, e);
+				if(isNetworkError(e)){
+					logger.error("Cleverse không phản hồi, dừng hủy các văn bản còn lại (" + (misDocIds.size() - i - 1) + ")");
+					break;
+				}
+			}
+		}
+	}
+
 	/**
 	 * 取消发送到eagleoffice的待审批信息，true:成功;false:失败
 	 * @param misDocId	eagleoffice主键标识
 	 * @param content	内容
 	 * @return result   true(成功)/false(失败)
-	 * @throws Exception 
+	 * @throws Exception
 	 */
 	@SuppressWarnings("unchecked")
 	public boolean cancelApproval(String misDocId,String comment) {
 		boolean result = false;
 		if("1".equals(APPROVAL_SEND_FLAG)){
+			// MISDOCID rỗng -> văn bản chưa từng gửi sang Cleverse, không cần gọi web service
+			if(StringUtil.checkNull(misDocId).trim().length() == 0){
+				return false;
+			}
 			try{
-	            String message = "";
-				
-				ApprovalServiceProxy approvalServiceProxy = this.getApprovalServiceProxy();
-				
-				CancelApprovalDocument celDoc = new CancelApprovalDocument();
-				
-				celDoc.setSystemId("HAE_VHR");					//由9位数字、英文组成的系统的固有模式
-				celDoc.setMisDocId("HAEVHR_001_" + misDocId);	//由数字、英文组成的 “裁决文件固有的key”
-				celDoc.setComment(comment);
-				
-				message = approvalServiceProxy.cancelApproval(celDoc);
-				
+				this.doCancelApproval(misDocId, comment);
 				result = true;
 			} catch(Exception e){
 				logger.error("取消申请操作异常:",e);
-				e.printStackTrace();
 				result = false;
 			}
 		}
 		return result;
+	}
+
+	private void doCancelApproval(String misDocId, String comment) throws Exception {
+		CancelApprovalDocument celDoc = new CancelApprovalDocument();
+		celDoc.setSystemId("HAE_VHR");					//由9位数字、英文组成的系统的固有模式
+		celDoc.setMisDocId("HAEVHR_001_" + misDocId);	//由数字、英文组成的 “裁决文件固有的key”
+		celDoc.setComment(comment);
+		this.getApprovalServiceProxy().cancelApproval(celDoc);
 	}
 	
 	/**
@@ -329,12 +437,22 @@ public class MailSendApprovalManager {
 	 */
 	@SuppressWarnings("unchecked")
 	public boolean sendApproval(String title,String content,String misDocId,List approverList,List receiverList,List fileList) {
-		boolean result = false;
 		try{
+			this.doSendApproval(title, content, misDocId, approverList, receiverList, fileList);
+			return true;
+		} catch(Exception e){
+			logger.error("审批邮件发送异常:",e);
+			return false;
+		}
+	}
+
+	@SuppressWarnings("unchecked")
+	private void doSendApproval(String title,String content,String misDocId,List approverList,List receiverList,List fileList) throws Exception {
+		{
             String message = "";
-			
+
 			ApprovalServiceProxy approvalServiceProxy = this.getApprovalServiceProxy();
-			
+
 			ApprovalDocument apprDoc =	new ApprovalDocument();
 			apprDoc.setTitle(title);         //裁决题目
 			apprDoc.setBodyContent(content);					 //裁决正文
@@ -398,13 +516,7 @@ public class MailSendApprovalManager {
 			apprDoc.setAttachfiles(attachFiles);             
 			/*********/
 			message = approvalServiceProxy.submitApproval(apprDoc);
-			result = true;
-		} catch(Exception e){
-			logger.error("审批邮件发送异常:",e);
-			e.printStackTrace();
-			result = false;
 		}
-		return result;
 	}
 	
 	/**
@@ -413,40 +525,94 @@ public class MailSendApprovalManager {
 	 * @throws Exception 
 	 */
 	public ApprovalServiceProxy getApprovalServiceProxy() {
-		
-		String END_POINT_URL = APPROVAL_WEBSERVICE_URL;
-		ApprovalServiceProxy approvalServiceProxy = new ApprovalServiceProxy();
-		approvalServiceProxy.setEndpoint(END_POINT_URL);
-		
-		return approvalServiceProxy;
+		ApprovalServiceProxy proxy = approvalServiceProxy;
+		if(proxy == null){
+			synchronized(this){
+				if(approvalServiceProxy == null){
+					ApprovalServiceProxy p = new ApprovalServiceProxy();
+					p.setEndpoint(APPROVAL_WEBSERVICE_URL);
+					applyWsTimeout(p.getApprovalService());
+					approvalServiceProxy = p;
+				}
+				proxy = approvalServiceProxy;
+			}
+		}
+		return proxy;
 	}
-	
+
 	/**
 	 * 获取eagleoffice的组织查询代理
 	 * @return result   NeoOrgWsProxy
-	 * @throws Exception 
+	 * @throws Exception
 	 */
 	public NeoOrgWsProxy getNeoOrgWsProxy() {
-		
-		String END_POINT_URL = ORG_WEBSERVICE_URL;
-		NeoOrgWsProxy neoOrgWsProxy = new NeoOrgWsProxy();
-		neoOrgWsProxy.setEndpoint(END_POINT_URL);
-		
-		return neoOrgWsProxy;
+		NeoOrgWsProxy proxy = neoOrgWsProxy;
+		if(proxy == null){
+			synchronized(this){
+				if(neoOrgWsProxy == null){
+					NeoOrgWsProxy p = new NeoOrgWsProxy();
+					p.setEndpoint(ORG_WEBSERVICE_URL);
+					applyWsTimeout(p.getNeoOrgWs());
+					neoOrgWsProxy = p;
+				}
+				proxy = neoOrgWsProxy;
+			}
+		}
+		return proxy;
 	}
-	
+
 	/**
 	 * 获取eagleoffice的slo登陆代理
 	 * @return result   NeoSloWsProxy
-	 * @throws Exception 
+	 * @throws Exception
 	 */
 	public NeoSloWsProxy getNeoSloWsProxy() {
-		
-		String END_POINT_URL = SLO_WEBSERVICE_URL;
-		NeoSloWsProxy neoSloWsProxy = new NeoSloWsProxy();
-		neoSloWsProxy.setEndpoint(END_POINT_URL);
-		
-		return neoSloWsProxy;
+		NeoSloWsProxy proxy = neoSloWsProxy;
+		if(proxy == null){
+			synchronized(this){
+				if(neoSloWsProxy == null){
+					NeoSloWsProxy p = new NeoSloWsProxy();
+					p.setEndpoint(SLO_WEBSERVICE_URL);
+					applyWsTimeout(p.getNeoSloWs());
+					neoSloWsProxy = p;
+				}
+				proxy = neoSloWsProxy;
+			}
+		}
+		return proxy;
 	}
-	
+
+	/**
+	 * Đặt timeout (đọc dữ liệu) cho stub Axis; mặc định Axis chờ tới 10 phút.
+	 */
+	private static void applyWsTimeout(Object port){
+		if(port instanceof org.apache.axis.client.Stub){
+			((org.apache.axis.client.Stub) port).setTimeout(WS_TIMEOUT_MS);
+		}
+	}
+
+	/**
+	 * Lỗi do mạng/timeout khi gọi Cleverse (không phải lỗi nghiệp vụ trả về từ Cleverse).
+	 * Dùng để dừng ngay vòng lặp, tránh mỗi đơn lại chờ timeout.
+	 */
+	public static boolean isNetworkError(Throwable e){
+		Throwable t = e;
+		for(int depth = 0; t != null && depth < 10; depth++){
+			if(t instanceof java.io.IOException && !(t instanceof RemoteException)){
+				return true;
+			}
+			Throwable cause = t.getCause();
+			if(cause == null && t instanceof org.apache.axis.AxisFault){
+				// AxisFault bọc lỗi mạng trong faultString khi không giữ được cause
+				String msg = StringUtil.checkNull(t.getMessage());
+				if(msg.indexOf("SocketTimeoutException") >= 0 || msg.indexOf("ConnectException") >= 0
+						|| msg.indexOf("UnknownHostException") >= 0 || msg.indexOf("Read timed out") >= 0){
+					return true;
+				}
+			}
+			t = (cause == t) ? null : cause;
+		}
+		return false;
+	}
+
 }

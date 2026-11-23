@@ -4365,7 +4365,29 @@ public class InfoApplyDaoImpl extends SqlMapClientSupport implements InfoApplyDa
 		return NumberUtils.parseNumber(ObjectUtils.toString(
 				this.queryForObject("ess.infoApply.isWeekend", null)),Integer.class);
 	}
-	
+
+	/**
+	 * Gom MISDOCID (đã gửi Cleverse) của đơn sắp bị sửa vào map[CANCEL_MISDOCID_LIST],
+	 * để service hủy trên Cleverse sau khi transaction commit.
+	 */
+	@SuppressWarnings("unchecked")
+	private void collectCancelMisDocId(Map map, Map personMap){
+		try{
+			Map applyMap = (Map) this.queryForObject("ess.infoApplyLeave.selectMisDocIdByApplyNo", personMap);
+			String misDocId = applyMap == null ? "" : StringUtil.checkNull(applyMap.get("MISDOCID"));
+			if(misDocId.length() > 0){
+				List cancelList = (List) map.get(MailSendApprovalManager.CANCEL_MISDOCID_LIST);
+				if(cancelList == null){
+					cancelList = new ArrayList();
+					map.put(MailSendApprovalManager.CANCEL_MISDOCID_LIST, cancelList);
+				}
+				cancelList.add(misDocId);
+			}
+		}catch(Exception e){
+			e.printStackTrace();
+		}
+	}
+
 	/**
 	 * 保存加班信息
 	 * 
@@ -4411,13 +4433,10 @@ public class InfoApplyDaoImpl extends SqlMapClientSupport implements InfoApplyDa
             			throw new Exception(otMap.get("OT_TOTAIL")+", Overtime exceeds the maximum time");//没有审批者,不能申请
             		}
             		/*查找需要修改的申请,然后取消掉eagleoffice里面的待审批信息*/
-            		try{
-	            		Map applyMap = (Map) this.queryForObject("ess.infoApplyLeave.selectMisDocIdByApplyNo", personMap);
-	            		mailSendApprovalManager.cancelApproval(StringUtil.checkNull(applyMap.get("MISDOCID")), "");
-            		}catch(Exception e){
-            			e.printStackTrace();
-            		}
-            		
+            		// Chỉ gom MISDOCID cũ; service sẽ hủy trên Cleverse SAU khi transaction commit
+            		// (không gọi web service trong lúc đang giữ transaction/khóa dòng)
+            		collectCancelMisDocId(map, personMap);
+
             		this.update("ess.infoApply.updateOtApplyAffirmForSpc",personMap);
             		
             		personMap.put("LAST_NAME", "OverTime Application(" + personMap1.get("LOCAL_NAME") + ")[Date：" + personMap.get("APPLY_OT_DATE") + "]");//加班申请

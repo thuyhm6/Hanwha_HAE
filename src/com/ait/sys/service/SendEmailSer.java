@@ -28,6 +28,12 @@ public interface SendEmailSer {
 	
 	@SuppressWarnings("unchecked")
 	public List getAffirmInfoEmailApproval(HttpServletRequest request);
+
+	/**
+	 * Lấy đơn chờ gửi sang Clever, chỉ trong danh sách applyNoList (null/rỗng -> lấy tất cả)
+	 */
+	@SuppressWarnings("unchecked")
+	public List getAffirmInfoEmailApproval(HttpServletRequest request, List applyNoList);
 	
 	/**
 	 * 获取需要在eagleoffice里面取消申请的信息

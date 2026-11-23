@@ -3388,6 +3388,7 @@ public class ApplyAttendanceCtroller{
 	@ResponseBody
 	public Map saveAttApplyInfoByAnyApproverForBatch(HttpServletRequest request) throws Exception {
 		Map<String, Object> map = new HashMap<String, Object>();
+		String approvalSyncStart = mailSendApprovalManager.getApprovalSyncStartTime(); // Mốc thời gian trước khi lưu: chỉ đồng bộ Clever đơn vừa tạo
 		int result = 0;
 		try{
 			result = infoApplyLeaveSer.saveAttApplyInfoByAnyApproverForBatch(request);
@@ -3407,7 +3408,7 @@ public class ApplyAttendanceCtroller{
 			map.put("statusCode", "300");
 		}
 		try{
-			mailSendApprovalManager.sendAffirmInfoEmailApproval(request);
+			mailSendApprovalManager.sendNewAffirmInfoEmailApproval(request, approvalSyncStart);
 		}catch(Exception e){
 			e.printStackTrace();
 		}
@@ -3418,6 +3419,7 @@ public class ApplyAttendanceCtroller{
 	@ResponseBody
 	public Map saveAttenanceExBatchInfo(HttpServletRequest request) throws Exception {
 		Map<String, Object> map = new HashMap<String, Object>();
+		String approvalSyncStart = mailSendApprovalManager.getApprovalSyncStartTime(); // Mốc thời gian trước khi lưu: chỉ đồng bộ Clever đơn vừa tạo
 		int result = 0;
 		try{
 			result = infoApplyLeaveSer.saveAttenanceExBatchInfo(request);
@@ -3437,7 +3439,7 @@ public class ApplyAttendanceCtroller{
 			map.put("statusCode", "300");
 		}
 		try{
-			mailSendApprovalManager.sendAffirmInfoEmailApproval(request);
+			mailSendApprovalManager.sendNewAffirmInfoEmailApproval(request, approvalSyncStart);
 		}catch(Exception e){
 			e.printStackTrace();
 		}
@@ -3631,6 +3633,7 @@ public class ApplyAttendanceCtroller{
 	@ResponseBody
 	public Map saveAttendanceApplyInfoForBatchHAE(HttpServletRequest request) throws Exception {
 		Map<String, Object> map = new HashMap<String, Object>();
+		String approvalSyncStart = mailSendApprovalManager.getApprovalSyncStartTime(); // Mốc thời gian trước khi lưu: chỉ đồng bộ Clever đơn vừa tạo
 		int result = 0;
 		try{
 			result = infoApplyLeaveSer.saveAttendanceApplyInfoForBatchHAE(request);
@@ -3647,7 +3650,7 @@ public class ApplyAttendanceCtroller{
 			map.put("statusCode", "300");
 		}
 		try{
-			mailSendApprovalManager.sendAffirmInfoEmailApproval(request);
+			mailSendApprovalManager.sendNewAffirmInfoEmailApproval(request, approvalSyncStart);
 		}catch(Exception e){
 			e.printStackTrace();
 		}

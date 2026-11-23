@@ -2557,6 +2557,12 @@
 	 	            ) 
 	    ]]>
 		</isNotEmpty>
+		<!-- Trạng thái làm việc -->
+		<isNotEmpty prepend="AND" property="EMP_OFFICE">
+		<![CDATA[
+			     HRE.EMP_OFFICE = #EMP_OFFICE:VARCHAR#
+		]]>
+		</isNotEmpty>
 		<![CDATA[
 		         AND HRE.EMPID NOT LIKE '11111%'
 		         AND EVS.ACTIVITY = '14015361')
@@ -2666,6 +2672,12 @@
 	 	            ) 
 	    ]]>
 		</isNotEmpty>
+		<!-- Trạng thái làm việc -->
+		<isNotEmpty prepend="AND" property="EMP_OFFICE">
+		<![CDATA[
+			     HRE.EMP_OFFICE = #EMP_OFFICE:VARCHAR#
+		]]>
+		</isNotEmpty>
 		<![CDATA[
 		         AND HRE.EMPID NOT LIKE '11111%'
 		         AND EVS.ACTIVITY = '14015361')
@@ -2695,6 +2707,9 @@
 		             MAX(EVS_MONTH10) EVS_MONTH10,
 		             MAX(EVS_MONTH11) EVS_MONTH11,
 		             MAX(EVS_MONTH12) EVS_MONTH12,
+		             MAX(EVS_YEAR_EV) EVS_YEAR_EV,
+			         MAX(EVS_YEAR_EV1) EVS_YEAR_EV2,
+			         MAX(EVS_YEAR_EV2) EVS_YEAR_EV2,
 		             MAX(EVS_MONTH13) EVS_MONTH13
 		        FROM (
 		      SELECT EMPID,
@@ -2714,6 +2729,9 @@
 		             DECODE(EVS_MONTH,'14015054',MAX(FINAL_GRADE)) EVS_MONTH10,
 		             DECODE(EVS_MONTH,'14015055',MAX(FINAL_GRADE)) EVS_MONTH11,
 		             DECODE(EVS_MONTH,'14015056',MAX(FINAL_GRADE)) EVS_MONTH12,
+		             DECODE(EVS_MONTH, '14015057', MAX(FINAL_GRADE)) EVS_YEAR_EV,
+		             DECODE(EVS_MONTH, '14015058', MAX(FINAL_GRADE)) EVS_YEAR_EV1,
+		             DECODE(EVS_MONTH, '14015059', MAX(FINAL_GRADE)) EVS_YEAR_EV2,
 		             DECODE(EVS_MONTH,'ability',MAX(FINAL_GRADE)) EVS_MONTH13
 		        FROM (SELECT HRE.EMPID,
 		            HRE.LOCAL_NAME,
@@ -2721,7 +2739,20 @@
 		            SC.ORDERNO,EVS.EVS_YEAR,
 		             DECODE(EVS.EVS_TYPE,'ability','ability',
 		             DECODE(EVS.EVS_MONTH,'14015058','14015050','14015059','14015056',EVS.EVS_MONTH)) EVS_MONTH,
-		             EVS.FINAL_GRADE
+		             CASE
+                         WHEN EVS.FINAL_GRADE = 'A' THEN
+                          'EX'
+                         WHEN EVS.FINAL_GRADE = 'B' THEN
+                          'VG'
+                         WHEN EVS.FINAL_GRADE = 'C' THEN
+                          'GD'
+                         WHEN EVS.FINAL_GRADE = 'D' THEN
+                          'NI'
+                         WHEN EVS.FINAL_GRADE = 'E' THEN
+                          'UN'
+                         ELSE
+                          EVS.FINAL_GRADE
+                       END FINAL_GRADE
 		        FROM EVS_OBJECT EVS,HR_EMPLOYEE HRE,SY_CODE SC
 		       WHERE EVS.PERSON_ID = HRE.PERSON_ID
 		         AND HRE.POST_GRADE_NO = SC.CODE_NO(+)
@@ -2754,11 +2785,7 @@
                                WHERE HRD.MANAGER_EMP_ID = #adminID:VARCHAR#
                          ) 
 				       CONNECT BY PRIOR B1.DEPTNO = B1.PARENT_DEPT_NO
-				       UNION
-					    SELECT AR_SUPERVISOR_INFO.DEPTNO
-							  FROM AR_SUPERVISOR_INFO
-							 WHERE AR_SUPERVISOR_INFO.DEPTNO = HRE.DEPTNO
-							   AND AR_SUPERVISOR_INFO.PERSON_ID = #adminID:VARCHAR#
+				       
 				       UNION
 				       SELECT SUD.DEPTNO
 							   FROM SY_USER SU,SY_USER_DEPT SUD
@@ -2774,6 +2801,12 @@
 	 	           OR HRE.CHINESE_PINYIN LIKE '%' || #KEY:VARCHAR# || '%'
 	 	            ) 
 	    ]]>
+		</isNotEmpty>
+		<!-- Trạng thái làm việc -->
+		<isNotEmpty prepend="AND" property="EMP_OFFICE">
+		<![CDATA[
+			     HRE.EMP_OFFICE = #EMP_OFFICE:VARCHAR#
+		]]>
 		</isNotEmpty>
 		<![CDATA[
 		         AND HRE.EMPID NOT LIKE '11111%'
@@ -2844,6 +2877,12 @@
 	 	           OR HRE.CHINESE_PINYIN LIKE '%' || #KEY:VARCHAR# || '%'
 	 	            ) 
 	    ]]>
+		</isNotEmpty>
+		<!-- Trạng thái làm việc -->
+		<isNotEmpty prepend="AND" property="EMP_OFFICE">
+		<![CDATA[
+			     HRE.EMP_OFFICE = #EMP_OFFICE:VARCHAR#
+		]]>
 		</isNotEmpty>
 		<![CDATA[
 		         AND HRE.EMPID NOT LIKE '11111%'
@@ -3868,6 +3907,7 @@
 		 WHERE SEQ = #SEQ:VARCHAR#
 		]]>
 	</update>
+	
 	<select id="viewEvsFinalMBOList" parameterClass="linkMap" resultClass="linkMap" remapResults="true">
 		<![CDATA[
 			select e.seq, evs.empid, EVS.PERSON_ID, evs.local_name, H.DEPTNO,

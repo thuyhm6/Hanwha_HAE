@@ -39,6 +39,7 @@ import com.ait.web.messages.Messages;
 import com.ait.web.util.AuthorityUtil;
 import com.ait.web.util.CommonException;
 import com.ait.web.util.DateUtil;
+import com.ait.web.util.MailSendApprovalManager;
 import com.ait.web.util.ObjectBindUtil;
 import com.ait.web.util.SessionUtil;
 import com.ait.web.util.StringUtil;
@@ -65,6 +66,8 @@ public class InfoApplyLeaveSerImpl implements InfoApplyLeaveSer {
 
 	@Autowired
 	private InfoApplyLeaveDao infoApplyLeaveDao;
+	@Autowired
+	private MailSendApprovalManager mailSendApprovalManager;
 
 	@SuppressWarnings("unused")
 	@Autowired
@@ -1419,6 +1422,8 @@ public class InfoApplyLeaveSerImpl implements InfoApplyLeaveSer {
 		paramMap.put("attendanceApplyInfoList", attendanceApplyInfoList);
 		paramMap.put("paramMapo", paramMapo);
 		returnNum = this.infoApplyLeaveDao.saveAttApplyInfoByAnyApproverForBatch(paramMap);
+		// Transaction DAO đã commit -> giờ mới hủy văn bản cũ trên Cleverse
+		this.mailSendApprovalManager.cancelApprovals((List) paramMap.get(MailSendApprovalManager.CANCEL_MISDOCID_LIST), "");
 		return returnNum;
 	}
 	

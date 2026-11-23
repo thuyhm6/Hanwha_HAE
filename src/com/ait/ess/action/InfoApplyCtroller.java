@@ -1438,6 +1438,7 @@ public class InfoApplyCtroller {
 	public Map addPOvertimeApply(HttpServletRequest request,
 			HttpServletResponse response, ModelMap modelMap) throws Exception {
 		Map<String, Object> map = new HashMap<String, Object>();
+		String approvalSyncStart = mailSendApprovalManager.getApprovalSyncStartTime(); // Mốc thời gian trước khi lưu: chỉ đồng bộ Clever đơn vừa tạo
 		try {
 			int result = infoApplySer.addOvertimeApply(request);
 			if (result == 1) {
@@ -1464,7 +1465,7 @@ public class InfoApplyCtroller {
 			map.put("statusCode", "300");
 		}
 		try{
-			mailSendApprovalManager.sendAffirmInfoEmailApproval(request);
+			mailSendApprovalManager.sendNewAffirmInfoEmailApproval(request, approvalSyncStart);
 		}catch(Exception e){
 			e.printStackTrace();
 		}
@@ -4097,6 +4098,7 @@ public class InfoApplyCtroller {
 	@ResponseBody
 	public Map addAbnormalApplyByAnyApprover(HttpServletRequest request) throws Exception {
 		Map<String, Object> map = new HashMap<String, Object>();
+		String approvalSyncStart = mailSendApprovalManager.getApprovalSyncStartTime(); // Mốc thời gian trước khi lưu: chỉ đồng bộ Clever đơn vừa tạo
 		int result = 0;
 		try {
 			result = annualadjustmentInfoSer.addAbnormalApplyByAnyApprover(request);
@@ -4113,7 +4115,7 @@ public class InfoApplyCtroller {
 			map.put("statusCode", "300");
 		}
 		try{
-			mailSendApprovalManager.sendAffirmInfoEmailApproval(request);
+			mailSendApprovalManager.sendNewAffirmInfoEmailApproval(request, approvalSyncStart);
 		}catch(Exception e){
 			e.printStackTrace();
 		}
@@ -4775,6 +4777,7 @@ public class InfoApplyCtroller {
 	public Map addSSTOvertimeApply(HttpServletRequest request,
 			HttpServletResponse response, ModelMap modelMap) throws Exception {
 		Map<String, Object> map = new HashMap<String, Object>();
+		String approvalSyncStart = mailSendApprovalManager.getApprovalSyncStartTime(); // Mốc thời gian trước khi lưu: chỉ đồng bộ Clever đơn vừa tạo
 		try {
 			int result = infoApplySer.addSSTOvertimeApply(request);
 			if (result == 1) {
@@ -4790,7 +4793,7 @@ public class InfoApplyCtroller {
 			map.put("statusCode", "300");
 		}
 		try{
-			mailSendApprovalManager.sendAffirmInfoEmailApproval(request);
+			mailSendApprovalManager.sendNewAffirmInfoEmailApproval(request, approvalSyncStart);
 		}catch(Exception e){
 			e.printStackTrace();
 		}
@@ -4802,6 +4805,7 @@ public class InfoApplyCtroller {
 	@ResponseBody
 	public Map addOtOverApply(HttpServletRequest request, HttpServletResponse response, ModelMap modelMap) throws Exception {
 		Map<String, Object> map = new HashMap<String, Object>();
+		String approvalSyncStart = mailSendApprovalManager.getApprovalSyncStartTime(); // Mốc thời gian trước khi lưu: chỉ đồng bộ Clever đơn vừa tạo
 		try {
 			int result = infoApplySer.addOtOverApply(request);
 			if (result == 1) {
@@ -4817,7 +4821,7 @@ public class InfoApplyCtroller {
 			map.put("statusCode", "300");
 		}
 		try{
-			mailSendApprovalManager.sendAffirmInfoEmailApproval(request);
+			mailSendApprovalManager.sendNewAffirmInfoEmailApproval(request, approvalSyncStart);
 		}catch(Exception e){
 			e.printStackTrace();
 		}
@@ -5257,6 +5261,7 @@ public class InfoApplyCtroller {
 	public Map executeAffirm(HttpServletRequest request,
 			HttpServletResponse response, ModelMap modelMap) throws Exception {
 		Map<String, Object> map = new HashMap<String, Object>();
+		String approvalSyncStart = mailSendApprovalManager.getApprovalSyncStartTime(); // Mốc thời gian trước khi lưu: chỉ đồng bộ Clever đơn vừa tạo
 		try {
 			String result = infoApplySer.executePro(request,"PR_AFFIRM_EXECUTE");
 			if ("OK".equals(result)) {
@@ -5273,7 +5278,7 @@ public class InfoApplyCtroller {
 		}
 		try{
 			mailSendApprovalManager.cancelMailApprovaledInfo(request,"only");
-			mailSendApprovalManager.sendAffirmInfoEmailApproval(request);
+			mailSendApprovalManager.sendNewCreatedAffirmInfoEmailApproval(request, approvalSyncStart);
 		}catch(Exception e){
 			e.printStackTrace();
 		}
@@ -5320,6 +5325,7 @@ public class InfoApplyCtroller {
 	public Map executeAffirmBatch(HttpServletRequest request,
 			HttpServletResponse response, ModelMap modelMap) throws Exception {
 		Map<String, Object> map = new HashMap<String, Object>();
+		String approvalSyncStart = mailSendApprovalManager.getApprovalSyncStartTime(); // Mốc thời gian trước khi lưu: chỉ đồng bộ Clever đơn vừa tạo
 		try {
 			String result = infoApplySer.executeProBatch(request,"PR_AFFIRM_EXECUTE");
 			if ("OK".equals(result)) {
@@ -5336,7 +5342,7 @@ public class InfoApplyCtroller {
 		}
 		try{
 			mailSendApprovalManager.cancelMailApprovaledInfo(request,"single");
-			mailSendApprovalManager.sendAffirmInfoEmailApproval(request);
+			mailSendApprovalManager.sendNewCreatedAffirmInfoEmailApproval(request, approvalSyncStart);
 		}catch(Exception e){
 			e.printStackTrace();
 		}
@@ -5358,6 +5364,7 @@ public class InfoApplyCtroller {
 	public Map executeBatchAffirm(HttpServletRequest request,
 			HttpServletResponse response, ModelMap modelMap) throws Exception {
 		Map<String, Object> map = new HashMap<String, Object>();
+		String approvalSyncStart = mailSendApprovalManager.getApprovalSyncStartTime(); // Mốc thời gian trước khi lưu: chỉ đồng bộ Clever đơn vừa tạo
 		try {
 			String result = infoApplySer.executeProBatch(request,"PR_AFFIRM_EXECUTE");
 			if ("OK".equals(result)) {
@@ -5374,7 +5381,7 @@ public class InfoApplyCtroller {
 		}
 		try{
 			mailSendApprovalManager.cancelMailApprovaledInfo(request,"single");
-			mailSendApprovalManager.sendAffirmInfoEmailApproval(request);
+			mailSendApprovalManager.sendNewCreatedAffirmInfoEmailApproval(request, approvalSyncStart);
 		}catch(Exception e){
 			e.printStackTrace();
 		}
@@ -5396,6 +5403,7 @@ public class InfoApplyCtroller {
 	public Map executeAffirmBatchByBatchNo(HttpServletRequest request,
 			HttpServletResponse response, ModelMap modelMap) throws Exception {
 		Map<String, Object> map = new HashMap<String, Object>();
+		String approvalSyncStart = mailSendApprovalManager.getApprovalSyncStartTime(); // Mốc thời gian trước khi lưu: chỉ đồng bộ Clever đơn vừa tạo
 		try {
 			String result = infoApplySer.executeProBatchByBatchNo(request,"PR_AFFIRM_EXECUTE");
 			if ("OK".equals(result)) {
@@ -5412,7 +5420,7 @@ public class InfoApplyCtroller {
 		}
 		try{
 			mailSendApprovalManager.cancelMailApprovaledInfo(request,"batch");
-			mailSendApprovalManager.sendAffirmInfoEmailApproval(request);
+			mailSendApprovalManager.sendNewCreatedAffirmInfoEmailApproval(request, approvalSyncStart);
 		}catch(Exception e){
 			e.printStackTrace();
 		}
@@ -5786,6 +5794,7 @@ public class InfoApplyCtroller {
 	@ResponseBody
 	public Map saveAttendanceApplyInfoForBatch(HttpServletRequest request) throws Exception {
 		Map<String, Object> map = new HashMap<String, Object>();
+		String approvalSyncStart = mailSendApprovalManager.getApprovalSyncStartTime(); // Mốc thời gian trước khi lưu: chỉ đồng bộ Clever đơn vừa tạo
 		int result = 0;
 		try { 
 			result = infoApplySer.saveOtApplyAffirmForBatch(request);
@@ -5802,7 +5811,7 @@ public class InfoApplyCtroller {
 			map.put("statusCode", "300");
 		}
 		try{
-			mailSendApprovalManager.sendAffirmInfoEmailApproval(request);
+			mailSendApprovalManager.sendNewAffirmInfoEmailApproval(request, approvalSyncStart);
 		}catch(Exception e){
 			e.printStackTrace();
 		}
@@ -5820,6 +5829,7 @@ public class InfoApplyCtroller {
 	@ResponseBody
 	public Map saveOtApplyByAnyApproverForBatch(HttpServletRequest request) throws Exception {
 		Map<String, Object> map = new HashMap<String, Object>();
+		String approvalSyncStart = mailSendApprovalManager.getApprovalSyncStartTime(); // Mốc thời gian trước khi lưu: chỉ đồng bộ Clever đơn vừa tạo
 		int result = 0;
 		try { 
 			result = infoApplySer.saveOtApplyByAnyApproverForBatch(request);
@@ -5836,7 +5846,7 @@ public class InfoApplyCtroller {
 			map.put("statusCode", "300");
 		}
 		try{
-			mailSendApprovalManager.sendAffirmInfoEmailApproval(request);
+			mailSendApprovalManager.sendNewAffirmInfoEmailApproval(request, approvalSyncStart);
 		}catch(Exception e){
 			e.printStackTrace();
 		}
@@ -5854,6 +5864,7 @@ public class InfoApplyCtroller {
 	@ResponseBody
 	public Map saveOTApplyInfoForBatchHAE(HttpServletRequest request) throws Exception {
 		Map<String, Object> map = new HashMap<String, Object>();
+		String approvalSyncStart = mailSendApprovalManager.getApprovalSyncStartTime(); // Mốc thời gian trước khi lưu: chỉ đồng bộ Clever đơn vừa tạo
 		int result = 0;
 		try{
 			result = infoApplySer.saveOTApplyInfoForBatchHAE(request);
@@ -5870,7 +5881,7 @@ public class InfoApplyCtroller {
 			map.put("statusCode", "300");
 		}
 		try{
-			mailSendApprovalManager.sendAffirmInfoEmailApproval(request);
+			mailSendApprovalManager.sendNewAffirmInfoEmailApproval(request, approvalSyncStart);
 		}catch(Exception e){
 			e.printStackTrace();
 		}
@@ -6128,6 +6139,7 @@ public class InfoApplyCtroller {
 	public Map submitImportExcelOtData (HttpServletRequest request,
 			HttpServletResponse response, ModelMap modelMap) throws Exception{
 		Map<String, Object> jo = new HashMap<String, Object>();
+		String approvalSyncStart = mailSendApprovalManager.getApprovalSyncStartTime(); // Mốc thời gian trước khi lưu: chỉ đồng bộ Clever đơn vừa tạo
 
 		String msg= this.infoApplySer.submitImportExcelOtData(request, "PKG_ESS_OT_EXCEL_IMP.PR_IMPORT_ESS_OT_DATA");
 		if("OK".equals(msg)){
@@ -6138,7 +6150,7 @@ public class InfoApplyCtroller {
 			
 			//同步EagleOffice
 			try{
-				mailSendApprovalManager.sendAffirmInfoEmailApproval(request);
+				mailSendApprovalManager.sendNewAffirmInfoEmailApproval(request, approvalSyncStart);
 			}catch(Exception e){
 				e.printStackTrace();
 			}
@@ -6155,6 +6167,7 @@ public class InfoApplyCtroller {
 	@ResponseBody
 	public Map submitImportExcelOtOverData (HttpServletRequest request, HttpServletResponse response, ModelMap modelMap) throws Exception{
 		Map<String, Object> jo = new HashMap<String, Object>();
+		String approvalSyncStart = mailSendApprovalManager.getApprovalSyncStartTime(); // Mốc thời gian trước khi lưu: chỉ đồng bộ Clever đơn vừa tạo
 
 		String msg= this.infoApplySer.submitImportExcelOtData(request, "PKG_ESS_OT_EXCEL_IMP.PR_IMPORT_ESS_OT_OVER_DATA");
 		if("OK".equals(msg)){
@@ -6165,7 +6178,7 @@ public class InfoApplyCtroller {
 			
 			//同步EagleOffice
 			try{
-				mailSendApprovalManager.sendAffirmInfoEmailApproval(request);
+				mailSendApprovalManager.sendNewAffirmInfoEmailApproval(request, approvalSyncStart);
 			}catch(Exception e){
 				e.printStackTrace();
 			}

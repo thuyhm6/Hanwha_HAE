@@ -82,6 +82,15 @@
 						name="seach_EVS_YEAR" id="seach_EVS_YEAR" value="${EVS_YEAR }"
 						class="Wdate" onClick="WdatePicker({dateFmt:'yyyy',lang:'en'})" />
 					</td>
+					<td>
+						<!-- Trạng thái làm việc -->
+						<spring:message code="hrm.empinfo.EMP_OFFICE_NAME" />
+					</td>
+					<td><ait:SelectSyCodeByCpnyID name="seach_EMP_OFFICE"
+							id="manageEvsResultEmpList_seach_EMP_OFFICE" parentNo="15118"
+							selected="${param.seach_EMP_OFFICE == null ? '15119' : EMP_OFFICE}" limit="all" /></td>
+						<!-- Mặc định lần đầu mở màn hình: Đang làm việc (15119) -->
+
 				</tr>
 			</table>
 			<div class="subBar">
@@ -125,7 +134,7 @@
 			<tr>
 				<th>
 					<!-- 状态 -->
-					<spring:message code="public.title.empStatus" />
+					<spring:message code="inct.salesman.year" />
 				</th>
 				<th>
 					<!-- 姓名 -->
@@ -140,52 +149,17 @@
 					<spring:message code="public.title.deptName" />
 				</th>
 				<th>
-					<!-- 1月 -->
-					<spring:message code="hrm.empinfo.January" />
-				</th>
-				<th>
-					<!-- 2月 -->
-					<spring:message code="hrm.empinfo.February" />
-				</th>
-				<th>
-					<!-- 3月 -->
-					<spring:message code="hrm.empinfo.March" />
-				</th>
-				<th>
-					<!-- 4月 -->
-					<spring:message code="hrm.empinfo.April" />
-				</th>
-				<th>
-					<!-- 5月 -->
-					<spring:message code="hrm.empinfo.May" />
-				</th>
-				<th>
 					<!-- 6月 -->
-					<spring:message code="hrm.empinfo.June" />
+					<spring:message code="evs.viewEvsBySelfHTSV.FirstHalfYear.a" />
 				</th>
+				
 				<th>
-					<!-- 7月 -->
-					<spring:message code="hrm.empinfo.July" />
-				</th>
-				<th>
-					<!-- 8月 -->
-					<spring:message code="hrm.empinfo.August" />
-				</th>
-				<th>
-					<!-- 9月 -->
-					<spring:message code="hrm.empinfo.September" />
-				</th>
-				<th>
-					<!-- 10月 -->
-					<spring:message code="hrm.empinfo.October" />
-				</th>
-				<th>
-					<!-- 11月 -->
-					<spring:message code="hrm.empinfo.November" />
+					<!-- 12月 -->
+					<spring:message code="evs.viewEvsBySelfHTSV.SecondHalfYear.a" />
 				</th>
 				<th>
 					<!-- 12月 -->
-					<spring:message code="hrm.empinfo.December" />
+					<spring:message code="hr.viewEvaluate.title.EV_ACHI" />
 				</th>
 				<th width="8%">
 					<!-- 能力 -->
@@ -203,53 +177,13 @@
 						target="dialog" style="color: blue;" mask="true" width="600"
 						height="350"> ${item.EMPID} </a></td>
 					<td style="text-align: center">${item.DEPT_NAME}</td>
-					<td style="text-align: center">${item.EVS_MONTH1}</td>
-					<td style="text-align: center">${item.EVS_MONTH2 }</td>
-					<td style="text-align: center">${item.EVS_MONTH3 }</td>
-					<td style="text-align: center">${item.EVS_MONTH4 }</td>
-					<td style="text-align: center">${item.EVS_MONTH5 }</td>
 					<td style="text-align: center">${item.EVS_MONTH6 }</td>
-					<td style="text-align: center">${item.EVS_MONTH7 }</td>
-					<td style="text-align: center">${item.EVS_MONTH8 }</td>
-					<td style="text-align: center">${item.EVS_MONTH9}</td>
-					<td style="text-align: center">${item.EVS_MONTH10}</td>
-					<td style="text-align: center">${item.EVS_MONTH11}</td>
 					<td style="text-align: center">${item.EVS_MONTH12}</td>
+					<td style="text-align: center">${item.EVS_YEAR_EV }</td>
 					<td style="text-align: center">${item.EVS_MONTH13}</td>
 				</tr>
 			</c:forEach>
 		</tbody>
 	</table>
-	<c:if test="${LoginUser.cpnyId eq 'SST'}">
-		<table id="viewManageEvsResultEmpListTable" class="orderList"
-			width="100%">
-			<thead>
-				<tr>
-					<th>年</th>
-					<th>姓名</th>
-					<th>社号</th>
-					<th>部门</th>
-					<th>考核类型</th>
-					<th>考核时段</th>
-					<th>等级</th>
-				</tr>
-			</thead>
-			<tbody>
-				<c:forEach items="${objectList}" var="item" varStatus="i">
-					<tr>
-						<td style="text-align: center">${item.EVS_YEAR}</td>
-						<td style="text-align: center">${item.LOCAL_NAME}</td>
-						<td style="text-align: center"><a
-							href="/ess/viewDept/viewDeptPersonalInfo?EMPID=${item.EMPID}&LOCAL_NAME=${item.LOCAL_NAME}"
-							target="dialog" style="color: blue;" mask="true" width="600"
-							height="350"> ${item.EMPID} </a></td>
-						<td style="text-align: center">${item.DEPT_NAME}</td>
-						<td style="text-align: center">${item.EVS_TYPE_NAME}</td>
-						<td style="text-align: center">${item.EVS_CYCLE_NAME }</td>
-						<td style="text-align: center">${item.FINAL_GRADE }</td>
-					</tr>
-				</c:forEach>
-			</tbody>
-		</table>
-	</c:if>
+	
 </div>

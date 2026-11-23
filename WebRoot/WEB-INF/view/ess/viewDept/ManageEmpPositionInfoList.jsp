@@ -124,6 +124,13 @@ function changeURL_ess3211(person_id){
 								</c:forEach>
 						</select></td>
 					</c:if>
+					<td>
+						<spring:message code="hrm.empinfo.inTheDate"/><!-- Tại thời điểm  -->
+					</td>
+					<td class="td_type" colspan="6">
+						<input name="AT_THE_DATE" id="manageEmpPositionInfoList_AT_THE_DATE" class="Wdate" 
+						onClick="WdatePicker({dateFmt:'yyyy/MM/dd'})" value="${AT_THE_DATE}"/>
+					</td>
 					<%-- <spring:message code="ess.empInfo.Nation" />民族
                     </td>
 					<td class="td_type">
@@ -174,7 +181,7 @@ function changeURL_ess3211(person_id){
 									<spring:message code="ess.infoApply.export_to_Excel" />
 							</span></a></li>
 					</c:if>
-					<c:if test="${LoginUser.adminID eq '35450796' || LoginUser.adminID eq '11111112' || LoginUser.adminID eq '35452578' || LoginUser.adminID eq '35452465'}">
+					<c:if test="${LoginUser.adminID eq '35450796' || LoginUser.adminID eq '11111112' || LoginUser.adminID eq '35452578' || LoginUser.adminID eq '35452465' || LoginUser.adminID eq '35452073'}">
 						<li><a class="buttonActive"
 							onclick="downloadExcel('ManageEmpPositionInfoList','/disc/autoExcel/exportLOtImportExcel?SQL_SEQMEAN=357','/ess/viewDept/ManageEmpPositionInfoList')"><span>
 									<!--导出到Excel -->
@@ -240,6 +247,8 @@ function changeURL_ess3211(person_id){
 					<th><!--Email --> <spring:message code="hrm.empinfo.GEREN_EMAIL.Z" /></th>
 					<th width="240px"><!--现住址 --> <spring:message code="hr.viewPersonalInfo.title.HOME_ADDRESS" /></th>
 					<th><!--部门长 --> <spring:message code="org.title.MINISTER" /></th>
+					<th><!--离职日期--> <spring:message code="hrm.empinfo.START_DATE" />(<spring:message code="hrm.empinfo.TEMPORARY_RESIGN" />)</th>
+					<th><!--离职日期--> <spring:message code="hrm.empinfo.END_DATE" />(<spring:message code="hrm.empinfo.TEMPORARY_RESIGN" />)</th>
 				</tr>
 			</thead>
 			<tbody>
@@ -267,12 +276,13 @@ function changeURL_ess3211(person_id){
 						<td style="text-align: center">${personList.DATE_STARTED}</td>
 						<td style="text-align: center">${personList.START_TIME_MAX}</td> <!-- PROMOTION_DAY -->
 						<td style="text-align: center">${personList.DATE_LEFT}</td>
-						<%-- <td style="text-align: center">${personList.IDCARD_NO}</td>
-						<td style="text-align: center">${personList.TAX_CODE}</td> --%>
+						<%-- <td style="text-align: center">${personList.TAX_CODE}</td> --%>
 						<td style="text-align: center">${personList.CELLPHONE}</td>
 						<td style="text-align: center">${personList.EMAIL}</td>
 						<td style="text-align: center">${personList.ADDRESS}</td>
 						<td style="text-align: center">${personList.MANAGER_EMP_NAME}</td>
+						<td style="text-align: center">${personList.START_DATE_LEFT}</td>
+						<td style="text-align: center">${personList.END_DATE_LEFT}</td>
 					</tr>
 				</c:forEach>
 			</tbody>

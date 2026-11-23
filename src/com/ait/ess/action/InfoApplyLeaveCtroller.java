@@ -2530,6 +2530,7 @@ public class InfoApplyLeaveCtroller {
 	public Map addLeaveApplySST(HttpServletRequest request,
 			HttpServletResponse response, ModelMap modelMap) throws Exception {
 		Map<String, Object> map = new HashMap<String, Object>();
+		String approvalSyncStart = mailSendApprovalManager.getApprovalSyncStartTime(); // Mốc thời gian trước khi lưu: chỉ đồng bộ Clever đơn vừa tạo
 		try {
 			int result = infoApplyLeaveSer.addLeaveApplySST(request);
 			if (result == 1) {
@@ -2545,7 +2546,7 @@ public class InfoApplyLeaveCtroller {
 			map.put("statusCode", "300");
 		}
 		try{
-			mailSendApprovalManager.sendAffirmInfoEmailApproval(request);
+			mailSendApprovalManager.sendNewAffirmInfoEmailApproval(request, approvalSyncStart);
 		}catch(Exception e){
 			e.printStackTrace();
 		}
@@ -2558,6 +2559,7 @@ public class InfoApplyLeaveCtroller {
 	public Map addLeaveBussinessSST(HttpServletRequest request,
 			HttpServletResponse response, ModelMap modelMap) throws Exception {
 		Map<String, Object> map = new HashMap<String, Object>();
+		String approvalSyncStart = mailSendApprovalManager.getApprovalSyncStartTime(); // Mốc thời gian trước khi lưu: chỉ đồng bộ Clever đơn vừa tạo
 		try {
 			int result = infoApplyLeaveSer.addLeaveApplySST(request);
 			if (result == 1) {
@@ -2573,7 +2575,7 @@ public class InfoApplyLeaveCtroller {
 			map.put("statusCode", "300");
 		}
 		try{
-			mailSendApprovalManager.sendAffirmInfoEmailApproval(request);
+			mailSendApprovalManager.sendNewAffirmInfoEmailApproval(request, approvalSyncStart);
 		}catch(Exception e){
 			e.printStackTrace();
 		}
