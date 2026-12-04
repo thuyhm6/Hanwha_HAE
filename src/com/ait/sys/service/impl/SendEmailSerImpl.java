@@ -757,8 +757,11 @@ public class SendEmailSerImpl implements SendEmailSer{
 					tempContent.append("<td class=\"td_type\" style=\"text-align: center\">" + StringUtil.checkNull(applyMap.get("TO_TIME")) + "</td>");
 					if("21".equals(StringUtil.checkNull(applyMap.get("APPLY_TYPE_NO")))){
 						tempContent.append("<td class=\"td_type\" style=\"text-align: center\">" + StringUtil.checkNull(applyMap.get("ATT_LENGTH")) + "</td>");
-					}else {
+					}else if("OT".equals(StringUtil.checkNull(applyMap.get("APPLY_SOURCE")))){
+						// Chỉ đơn tăng ca (ESS_APPLY_OT / ESS_APPLY_OT_OVER) mới kèm tổng giờ tăng ca tháng
 						tempContent.append("<td class=\"td_type\" style=\"text-align: center\">" + StringUtil.checkNull(applyMap.get("OT_LENGTH")) + "(Total overtime in month: "+StringUtil.checkNull(applyMap.get("OT_TOTAIL_MONTH"))+")"+ "</td>");
+					}else {
+						tempContent.append("<td class=\"td_type\" style=\"text-align: center\">" + StringUtil.checkNull(applyMap.get("OT_LENGTH")) + "</td>");
 					}
 					tempContent.append("<td class=\"td_type\" style=\"text-align: center\">" + StringUtil.checkNull(applyMap.get("REMARK")) + "</td>");
 					tempContent.append("</tr>");

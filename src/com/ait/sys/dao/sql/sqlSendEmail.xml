@@ -7,8 +7,11 @@
 	<select id="getWaitSendApplyInfoList" parameterClass="linkMap" resultClass="linkMap" remapResults="true">
 		<![CDATA[
 		SELECT APPLY_DATA.*,
-			   (GET_AR_OT_TOTAIL(TO_CHAR(TO_DATE(APPLY_DATA.FROM_TIME, 'DD/MM/YYYY HH24:MI'),'YYYY/MM/DD'),'HAE',APPLY_DATA.PERSON_ID,'30') + 
-			   GET_AR_OT_TOTAIL(TO_CHAR(TO_DATE(APPLY_DATA.FROM_TIME, 'DD/MM/YYYY HH24:MI'),'YYYY/MM/DD'),'HAE',APPLY_DATA.PERSON_ID,'301') ) OT_TOTAIL_MONTH,
+			   /* Chỉ tính tổng giờ tăng ca tháng cho đơn tăng ca (OT / OT Over) */
+			   CASE WHEN APPLY_DATA.APPLY_SOURCE = 'OT' THEN
+			   (GET_AR_OT_TOTAIL(TO_CHAR(TO_DATE(APPLY_DATA.FROM_TIME, 'DD/MM/YYYY HH24:MI'),'YYYY/MM/DD'),'HAE',APPLY_DATA.PERSON_ID,'30') +
+			   GET_AR_OT_TOTAIL(TO_CHAR(TO_DATE(APPLY_DATA.FROM_TIME, 'DD/MM/YYYY HH24:MI'),'YYYY/MM/DD'),'HAE',APPLY_DATA.PERSON_ID,'301') )
+			   END OT_TOTAIL_MONTH,
 			   MISDOCID
 		  FROM 
 			(SELECT HR.LOCAL_NAME,
@@ -76,7 +79,8 @@
 			       A.REMARK,
 			       A.BATCH_YN,
 			       A.BATCH_NO,
-			       A.MISDOCID
+			       A.MISDOCID,
+			       A.APPLY_SOURCE /* LEAVE / OT / CARD / TRAINING */
 			  FROM (SELECT /*+ NO_MERGE */ U.*,
 			               AR_GET_DAY_HOURS(U.PERSON_ID, U.ORDER_TIME) DAY_HOURS /* tính 1 lần/dòng thay vì ~20 lần trong CASE */
 			          FROM (SELECT ATT.APPLY_NO,
@@ -92,7 +96,8 @@
 			               ATT.LEAVE_REASON REMARK,
 			               ATT.BATCH_YN,
 			               ATT.BATCH_NO,
-			               ATT.MISDOCID
+			               ATT.MISDOCID,
+			               'LEAVE' APPLY_SOURCE
 			          FROM ESS_LEAVE_APPLY_TB ATT
 			         WHERE ATT.AFFIRM_FLAG IN ('14014306','14014307')
 			           AND ATT.CPNY_ID = #interCpnyID:VARCHAR#
@@ -117,7 +122,8 @@
 			               OT.APPLY_OT_REMARK REMARK,
 			               OT.BATCH_YN,
 			               OT.BATCH_NO,
-			               OT.MISDOCID
+			               OT.MISDOCID,
+			               'OT' APPLY_SOURCE
 			          FROM ESS_APPLY_OT OT
 			         WHERE OT.AFFIRM_FLAG IN ('14014306','14014307')
 			           AND OT.CPNY_ID = #interCpnyID:VARCHAR#
@@ -142,7 +148,8 @@
 			               OTO.APPLY_OT_REMARK REMARK,
 			               OTO.BATCH_YN,
 			               OTO.BATCH_NO,
-			               OTO.MISDOCID
+			               OTO.MISDOCID,
+			               'OT' APPLY_SOURCE
 			          FROM ESS_APPLY_OT_OVER OTO
 			         WHERE OTO.AFFIRM_FLAG IN ('14014306','14014307')
 			           AND OTO.CPNY_ID = #interCpnyID:VARCHAR#
@@ -168,7 +175,8 @@
 			               CARD.APPLY_REASON REMARK,
 			               0 BATCH_YN,
 			               0 BATCH_NO,
-			               CARD.MISDOCID
+			               CARD.MISDOCID,
+			               'CARD' APPLY_SOURCE
 			          FROM ESS_CARD_APPLY_TB CARD
 			         WHERE CARD.AFFIRM_FLAG IN ('14014306','14014307')
 			           AND CARD.CPNY_ID = #interCpnyID:VARCHAR#
@@ -191,7 +199,8 @@
                        A.REMARK REMARK,
                        0 BATCH_YN,
                        0 BATCH_NO,
-                       A.MISDOCID
+                       A.MISDOCID,
+                       'TRAINING' APPLY_SOURCE
                   FROM EDU_TRAINING_REGISTER a
                  WHERE A.AFFIRM_FLAG IN ('14014306', '14014307')
                    AND A.PERSON_ID IS NOT NULL

@@ -226,8 +226,13 @@ function saveApplyAttenanceBatchInfo(){
 			   		alertMsg.error("<spring:message code='alert.message.pleaseFirstSetRuler.b' />");//请先设置决裁者
 					return false;
 			   	}
+				 // Check trùng với chấm công/đơn đã có: chạy đồng bộ (async:false) để chặn được submit
+				 // (trước đây gọi bất đồng bộ nên return false trong callback không có tác dụng).
+				 // Server vẫn check trùng lần cuối trong transaction (ApplyClashGuard) khi lưu.
+				 var clashMsg = "";
 				 $.ajax({//人事确认过的会和AR_DETAIL表的考勤冲突
 					 cache: false,
+					 async: false,
 					 type: 'post',
 					 url: '/hrm/recruitManage/doSql',
 					 data:{sql:"select AR_GET_LEAVE_CLASH('"+applyNo+"','"+sysPersonId+"',to_char(to_date('" + leaveFromDate + "','DD-MM-YYYY HH24:MI'),'YYYY-MM-DD HH24:MI'),to_char(to_date('" + leaveToDate + "','DD-MM-YYYY HH24:MI'),'YYYY-MM-DD HH24:MI')) FLAG from dual"},
@@ -236,19 +241,34 @@ function saveApplyAttenanceBatchInfo(){
 						var flag = data.result[0].FLAG;
 						if(flag>0){
 							//与已有考勤冲突，请检查该时间内是否已经申请
-							alertMsg.error("<spring:message code='ar.viewApplyAttenanceManagentInfoList.KAOQINCHONGTUJIANCHASHIJIAN.b' />");
-							return false;
+							clashMsg = "<spring:message code='ar.viewApplyAttenanceManagentInfoList.KAOQINCHONGTUJIANCHASHIJIAN.b' />";
 						}else if(flag == -1){
 							//包含考勤关闭的时间
-							alertMsg.error("<spring:message code='ar.viewApplyAttenanceManagentInfoList.BAOHANKAOQINGUANBIDESHIJIAN.b' />");
-							return false;
+							clashMsg = "<spring:message code='ar.viewApplyAttenanceManagentInfoList.BAOHANKAOQINGUANBIDESHIJIAN.b' />";
 						}else if(flag == -2){
-							alertMsg.error("<spring:message code='ar.viewArOvertimeManaget_fast.Include_apply_closed.b' />");//包含申请关闭的日期
-							return false;
+							clashMsg = "<spring:message code='ar.viewArOvertimeManaget_fast.Include_apply_closed.b' />";//包含申请关闭的日期
 						}
 					 },
 					 error:DWZ.ajaxError
-				}); 
+				});
+				if(clashMsg != ""){
+					alertMsg.error($("#LOCAL_NAME_"+index,navTab.getCurrentPanel()).html() + ": " + clashMsg);
+					return false;
+				}
+				// Check trùng giữa các dòng đang chọn trong cùng lần lưu (cùng nhân viên, giao nhau thời gian)
+				var curFrom = toLeaveDateTime_ar0234(leaveFromDate), curTo = toLeaveDateTime_ar0234(leaveToDate);
+				for(var k=0;k<i;k++){
+					if(!ids[k].checked) continue;
+					var idx2 = ids[k].id.substring(12);
+					if($("#EMPID_"+idx2,navTab.getCurrentPanel()).attr('sysPersonId') != sysPersonId) continue;
+					var f2 = toLeaveDateTime_ar0234($("#FROM_DATE_"+idx2,navTab.getCurrentPanel()).html() +" "+ $("#FROM_TIME_"+idx2,navTab.getCurrentPanel()).html());
+					var t2 = toLeaveDateTime_ar0234($("#TO_DATE_"+idx2,navTab.getCurrentPanel()).html() +" "+ $("#TO_TIME_"+idx2,navTab.getCurrentPanel()).html());
+					if(curFrom != null && curTo != null && f2 != null && t2 != null
+							&& ((f2 < curTo && t2 > curFrom) || f2 == curFrom)){
+						alertMsg.error($("#LOCAL_NAME_"+index,navTab.getCurrentPanel()).html() + ": " + "<spring:message code='ar.viewApplyAttenanceManagentInfoList.KAOQINCHONGTUJIANCHASHIJIAN.b' />");
+						return false;
+					}
+				}
 				if($("#LEAVE_TYPE_CODE_"+index,navTab.getCurrentPanel()).val()==''){
 					//考勤状态不能为空
 					alertMsg.error("<spring:message code='ar.viewApplyAttenanceManagentInfoList.KAOQINBUNENGWEIKONG.b' />");
@@ -878,6 +898,13 @@ function submitKeyClick_applyLeave(obj,index,event){
     }
  }
 
+// "dd/MM/yyyy HH:mi" (hoặc dd-MM-yyyy) -> số yyyyMMddHHmm để so sánh; null nếu không hợp lệ
+function toLeaveDateTime_ar0234(str){
+	var p = (str || "").match(/\d+/g);
+	if(p == null || p.length < 3) return null;
+	var pad = function(v){ v = v || "0"; return v.length < 2 ? "0" + v : v; };
+	return Number(p[2] + pad(p[1]) + pad(p[0]) + pad(p[3]) + pad(p[4]));
+}
 function changeURL_ar0234(applyNo){
 	var href = "/ess/infoApply/viewApprovaledLeaveInfo?seach_APPLY_NO=" + applyNo;
 	$.pdialog.open(href,"ar0234", "<spring:message code='ar.viewApplyAttenanceManagentInfoList.MINGXICHAKAN.b'/>", {width:1000,height:800,mask:true});//明细查看

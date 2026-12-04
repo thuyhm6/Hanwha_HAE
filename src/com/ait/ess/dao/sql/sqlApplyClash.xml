@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!DOCTYPE sqlMap
+	PUBLIC "-//iBATIS.com//DTD SQL Map 2.0//EN"
+	"http://www.ibatis.com/dtd/sql-map-2.dtd">
+<!--
+	Kiểm tra trùng thời gian đơn Nghỉ phép (ESS_LEAVE_APPLY_TB) / Tăng ca (ESS_APPLY_OT).
+	Được gọi bởi com.ait.web.util.ApplyClashGuard NGAY SAU khi ghi đơn, trong cùng transaction:
+	  - Thời gian được đọc lại từ DB theo APPLY_NO (không phụ thuộc định dạng ngày của từng màn hình).
+	  - lockPerson*: khóa dòng HR_EMPLOYEE của nhân viên -> 2 phiên lưu/duyệt đồng thời cho cùng
+	    nhân viên sẽ chạy tuần tự, phiên sau thấy được đơn phiên trước đã commit.
+	Đơn còn hiệu lực: ACTIVITY = '1', có PERSON_ID, AFFIRM_FLAG không phải Hủy (3) / Trả về (14014309) / Hủy trình (14014310).
+	MODE = 'APPROVE' (khi phê duyệt): chỉ check khi đơn hiện tại đã Duyệt (14014308/14014312)
+	và chỉ so với các đơn khác cũng đã Duyệt.
+-->
+<sqlMap namespace="ess.applyClash">
+
+	<!-- Khóa nhân viên của đơn nghỉ phép (tuần tự hóa các phiên đồng thời) -->
+	<select id="lockPersonByLeaveApplyNo" parameterClass="linkMap" resultClass="java.lang.String">
+		<![CDATA[
+			SELECT H.PERSON_ID
+			  FROM HR_EMPLOYEE H
+			 WHERE H.PERSON_ID = (SELECT T.PERSON_ID FROM ESS_LEAVE_APPLY_TB T WHERE T.APPLY_NO = #APPLY_NO:VARCHAR#)
+			   FOR UPDATE WAIT 30
+		]]>
+	</select>
+
+	<!-- Khóa nhân viên của đơn tăng ca -->
+	<select id="lockPersonByOtApplyNo" parameterClass="linkMap" resultClass="java.lang.String">
+		<![CDATA[
+			SELECT H.PERSON_ID
+			  FROM HR_EMPLOYEE H
+			 WHERE H.PERSON_ID = (SELECT T.PERSON_ID FROM ESS_APPLY_OT T WHERE T.APPLY_NO = #APPLY_NO:VARCHAR#)
+			   FOR UPDATE WAIT 30
+		]]>
+	</select>
+
+	<!-- Đơn nghỉ phép khác của cùng nhân viên bị trùng thời gian với đơn APPLY_NO (lấy 1 dòng đầu) -->
+	<select id="getLeaveClash" parameterClass="linkMap" resultClass="linkMap">
+		<![CDATA[
+			SELECT * FROM (
+				SELECT O.APPLY_NO,
+				       H.EMPID,
+				       H.LOCAL_NAME,
+				       TO_CHAR(O.LEAVE_FROM_TIME, 'DD/MM/YYYY HH24:MI') FROM_TIME,
+				       TO_CHAR(O.LEAVE_TO_TIME, 'DD/MM/YYYY HH24:MI') TO_TIME,
+				       GET_GLOBAL_NAME(O.LEAVE_TYPE_CODE, #language:VARCHAR#) TYPE_NAME,
+				       GET_GLOBAL_NAME(O.AFFIRM_FLAG, #language:VARCHAR#) AFFIRM_FLAG_NAME
+				  FROM ESS_LEAVE_APPLY_TB S, ESS_LEAVE_APPLY_TB O, HR_EMPLOYEE H
+				 WHERE S.APPLY_NO = #APPLY_NO:VARCHAR#
+				   AND S.PERSON_ID IS NOT NULL
+				   AND S.ACTIVITY = '1'
+				   AND S.UNDO_APPLY_NO IS NULL
+				   AND S.LEAVE_FROM_TIME IS NOT NULL
+				   AND S.LEAVE_TO_TIME IS NOT NULL
+				   AND NVL(TO_CHAR(S.AFFIRM_FLAG), '0') NOT IN ('3', '14014309', '14014310')
+				   AND O.PERSON_ID = S.PERSON_ID
+				   AND O.APPLY_NO <> S.APPLY_NO
+				   AND O.ACTIVITY = '1'
+				   AND O.UNDO_APPLY_NO IS NULL
+				   AND NVL(TO_CHAR(O.AFFIRM_FLAG), '0') NOT IN ('3', '14014309', '14014310')
+				   AND ((O.LEAVE_FROM_TIME < S.LEAVE_TO_TIME AND O.LEAVE_TO_TIME > S.LEAVE_FROM_TIME)
+				        OR O.LEAVE_FROM_TIME = S.LEAVE_FROM_TIME)
+				   /* Nghỉ cho con bú (16415) nhiều ngày lưu dạng khoảng ngày (1h/ngày) -> không so theo khoảng thời gian */
+				   AND NOT (NVL(TO_CHAR(S.LEAVE_TYPE_CODE), 'x') = '16415' AND TRUNC(S.LEAVE_TO_TIME) > TRUNC(S.LEAVE_FROM_TIME))
+				   AND NOT (NVL(TO_CHAR(O.LEAVE_TYPE_CODE), 'x') = '16415' AND TRUNC(O.LEAVE_TO_TIME) > TRUNC(O.LEAVE_FROM_TIME))
+				   AND H.PERSON_ID = S.PERSON_ID
+		]]>
+		<isEqual prepend="AND" property="MODE" compareValue="APPROVE">
+			<![CDATA[
+				TO_CHAR(S.AFFIRM_FLAG) IN ('14014308', '14014312')
+				AND TO_CHAR(O.AFFIRM_FLAG) IN ('14014308', '14014312')
+			]]>
+		</isEqual>
+		<![CDATA[
+				 ORDER BY O.LEAVE_FROM_TIME
+			) WHERE ROWNUM = 1
+		]]>
+	</select>
+
+	<!-- Đơn tăng ca khác của cùng nhân viên bị trùng thời gian với đơn APPLY_NO (lấy 1 dòng đầu) -->
+	<select id="getOtClash" parameterClass="linkMap" resultClass="linkMap">
+		<![CDATA[
+			SELECT * FROM (
+				SELECT O.APPLY_NO,
+				       H.EMPID,
+				       H.LOCAL_NAME,
+				       TO_CHAR(O.OT_FROM_TIME, 'DD/MM/YYYY HH24:MI') FROM_TIME,
+				       TO_CHAR(O.OT_TO_TIME, 'DD/MM/YYYY HH24:MI') TO_TIME,
+				       GET_GLOBAL_NAME(O.OT_TYPE_CODE, #language:VARCHAR#) TYPE_NAME,
+				       GET_GLOBAL_NAME(O.AFFIRM_FLAG, #language:VARCHAR#) AFFIRM_FLAG_NAME
+				  FROM ESS_APPLY_OT S, ESS_APPLY_OT O, HR_EMPLOYEE H
+				 WHERE S.APPLY_NO = #APPLY_NO:VARCHAR#
+				   AND S.PERSON_ID IS NOT NULL
+				   AND S.ACTIVITY = '1'
+				   AND S.OT_FROM_TIME IS NOT NULL
+				   AND S.OT_TO_TIME IS NOT NULL
+				   AND NVL(TO_CHAR(S.AFFIRM_FLAG), '0') NOT IN ('3', '14014309', '14014310')
+				   AND O.PERSON_ID = S.PERSON_ID
+				   AND O.APPLY_NO <> S.APPLY_NO
+				   AND O.ACTIVITY = '1'
+				   AND NVL(TO_CHAR(O.AFFIRM_FLAG), '0') NOT IN ('3', '14014309', '14014310')
+				   AND ((O.OT_FROM_TIME < S.OT_TO_TIME AND O.OT_TO_TIME > S.OT_FROM_TIME)
+				        OR O.OT_FROM_TIME = S.OT_FROM_TIME)
+				   AND H.PERSON_ID = S.PERSON_ID
+		]]>
+		<isEqual prepend="AND" property="MODE" compareValue="APPROVE">
+			<![CDATA[
+				TO_CHAR(S.AFFIRM_FLAG) IN ('14014308', '14014312')
+				AND TO_CHAR(O.AFFIRM_FLAG) IN ('14014308', '14014312')
+			]]>
+		</isEqual>
+		<![CDATA[
+				 ORDER BY O.OT_FROM_TIME
+			) WHERE ROWNUM = 1
+		]]>
+	</select>
+
+</sqlMap>

@@ -177,6 +177,8 @@ public class SqlMapClientSupport extends SqlMapClientDaoSupport{
 		
 		if(parameterObject != null){
 			result = this.sqlMapClient.insert(statementName, parameterObject) ;
+			// Check trùng thời gian đơn nghỉ phép / tăng ca (chỉ với statement đã đăng ký trong ApplyClashGuard)
+			ApplyClashGuard.afterWrite(this.sqlMapClient, statementName, parameterObject);
 		}
 		else{
 			result = this.sqlMapClient.insert(statementName) ;
@@ -210,6 +212,8 @@ public class SqlMapClientSupport extends SqlMapClientDaoSupport{
 		
 		if(parameterObject != null){
 			result = this.sqlMapClient.update(statementName, parameterObject) ;
+			// Check trùng thời gian đơn nghỉ phép / tăng ca (chỉ với statement đã đăng ký trong ApplyClashGuard)
+			ApplyClashGuard.afterWrite(this.sqlMapClient, statementName, parameterObject);
 		}
 		else{
 			result = this.sqlMapClient.update(statementName) ;
@@ -265,17 +269,18 @@ public class SqlMapClientSupport extends SqlMapClientDaoSupport{
 		
 		int batch = 0;
 		for (Object object : list) {					
-			sqlMapClient.insert(statementName, object); 
+			sqlMapClient.insert(statementName, object);
 			batch++;
-		    //每1000条批量提交一次。 
-		    if(batch==1000){ 
-		    	sqlMapClient.executeBatch(); 
+		    //每1000条批量提交一次。
+		    if(batch==1000){
+		    	sqlMapClient.executeBatch();
 		    	sqlMapClient.startBatch();
-			    batch = 0; 
-		    } 
+			    batch = 0;
+		    }
 		}
-		
+
 		this.sqlMapClient.executeBatch();
+		ApplyClashGuard.afterWriteList(this.sqlMapClient, statementName, list);
 			
 		return null;
 	}
@@ -294,17 +299,18 @@ public class SqlMapClientSupport extends SqlMapClientDaoSupport{
 		
 		int batch = 0;
 		for (Object object : list) {					
-			sqlMapClient.update(statementName, object); 
+			sqlMapClient.update(statementName, object);
 			batch++;
-		    //每1000条批量提交一次。 
-		    if(batch==1000){ 
-		    	sqlMapClient.executeBatch(); 
+		    //每1000条批量提交一次。
+		    if(batch==1000){
+		    	sqlMapClient.executeBatch();
 		    	sqlMapClient.startBatch();
-			    batch = 0; 
-		    } 
+			    batch = 0;
+		    }
 		}
-		
+
 		this.sqlMapClient.executeBatch();
+		ApplyClashGuard.afterWriteList(this.sqlMapClient, statementName, list);
 		
 		return null;
 	}

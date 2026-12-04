@@ -200,6 +200,7 @@
 	<sqlMap resource="com/ait/ess/dao/sql/sqlTransAffirm.xml" />
 	<sqlMap resource="com/ait/ess/dao/sql/sqlPersonalPaInfo.xml" />
 	<sqlMap resource="com/ait/ess/dao/sql/sqlInfoApplyLeave.xml" />
+	<sqlMap resource="com/ait/ess/dao/sql/sqlApplyClash.xml" /><!-- Check trùng thời gian đơn nghỉ phép / tăng ca -->
 	<sqlMap resource="com/ait/ess/dao/sql/sqlAnnualadjustment.xml" /><!-- 年休假申请sql -->
 	<sqlMap resource="com/ait/ess/dao/sql/sqlAffirmLeaveApply.xml" />
 	 
